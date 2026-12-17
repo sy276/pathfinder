@@ -6,7 +6,7 @@ An application designed to **visualize and analyze relationships** between Workd
 
 Workday stores data in business objects. Business objects have fields and instances, which are similar to columns and rows in a spreadsheet. Each row is an instance, and each column represents a field. The Workday object model can be conceptualized as a [graph](https://en.wikipedia.org/wiki/Graph_database), with business objects as nodes and fields as edges that connect them.
 
-In the example below, the **Supplier Created By** field available on the **Supplier** business object is an instance field that links to a specific Worker in the **Worker** business object. This field identifies the Worker who created the Supplier and allows retrieving all other information related to that Worker from the Worker object onto the Supplier object. In other words, this field — available on the Supplier spreadsheet — acts as a bridge to bring in Worker data from Worker spreadsheet onto the Supplier spreadsheet.
+In the example below, the **Supplier Created By** field available on the **Supplier** business object is an instance field that links to a specific Worker in the **Worker** business object. This field identifies the Worker who created the Supplier and allows retrieving all other information related to that Worker from the Worker object onto the Supplier object. In other words, this field, which is available on the Supplier spreadsheet, acts as a bridge to bring in Worker data from Worker spreadsheet onto the Supplier spreadsheet.
  
 ```json
 {
@@ -18,7 +18,7 @@ In the example below, the **Supplier Created By** field available on the **Suppl
 
 In a report based on Supplier, the **Employee ID** of the Worker who created that Supplier may need to be retrieved. Since the Employee ID is not available directly on the Supplier object, accessing it requires moving from the Supplier object to the Worker object and retrieving the Employee ID field. The process of moving from one object to another within a complex network of interconnected objects is known as **Traversal**.
 
-But what if the required data is not readily available on the primary or the immediate related business objects? What if the path to get to the required data is unknown? This is where **Pathfinder** (inspired from [Pathfinding](https://en.wikipedia.org/wiki/Pathfinding)) comes into play. Given two business objects — a source and a target — along with a depth level (representing distance in a traditional sense), it identifies and displays possible paths to navigate objects and retrieve the required data within that distance. It also features a canvas that enables users to add and remove business objects while dynamically updating the relationships between them in real time. 
+But what if the required data is not readily available on the primary or the immediate related business objects? What if the path to get to the required data is unknown? This is where **Pathfinder** (inspired from [Pathfinding](https://en.wikipedia.org/wiki/Pathfinding)) comes into play. Given two business objects (a source and a target) along with an optional depth level (representing distance in a traditional sense), it identifies and displays possible paths to navigate objects and retrieve the required data within that distance. It also features a canvas that enables users to add and remove business objects while dynamically updating the relationships between them in real time. 
 
 ## ⚙️ Setup
 
@@ -115,23 +115,25 @@ Navigate to [https://sy276.github.io/pathfinder/pathfinder.html](https://sy276.g
 
 ## 📚 User Guide
 
-* The first step is attaching the JSON files on page load. When the **⚡Upload files to get started.** prompt appears, the JSON files downloaded from the tenant should be attached.
-  * **For optimal performance and accuracy**, attach the **All Fields** and **All Data Sources** JSON files **first**. If the desired traversal paths are not returned, attach the **Classes** JSON file in addition to the other two files. The **Classes** file should be used as a **last resort**, as it often contains relationships that may not always work as expected. 
+* The first step is adding the JSON files. Click **Choose JSON files** or drag and drop them onto the page.
+  * **For optimal performance and accuracy**, add the **All Fields** and **All Data Sources** JSON files **first**. If the desired traversal paths are not returned, add the **Classes** JSON file in addition to the other two files. The **Classes** file should be used as a **last resort**, as it often contains relationships that may not always work as expected. 
+  * Files are saved in the browser, so they are still there after a refresh. Unusable files are reported with the reason.
 * On the next page
-  * The most commonly occurring business object is displayed on the graph. Clicking on this business object reveals connected business objects with links to and from it. From that menu, immediate neighbouring business objects can be added to the graph to establish a path. This process can be repeated to continue establishing paths. Clicking on these paths displays the list of fields connecting the business objects.
-  * The interface also features two buttons - **Fileloader** and **Pathfinder** - along with a search bar.
-  * The search bar enables searching for business objects and allows for adding, removing, and locating these objects on the graph.
-  * **Fileloader** allows for the upload of additional files that may not have been added initially.
-  * **Pathfinder** enables the discovery of potential links between two business objects.
-    * The **Pathfinder** screen features three input fields - **Source Object**, **Target Object**, **Depth Level** - along with a **Find Paths** button.
-    * **Source Object** represents the starting point of your search. When creating calculated fields, the Source Object is the business object onto which you want to bring a specific field. For example, if you're building a report based on the **Worker** business object and need to include the **Additional Nationalities** field from the **Dependent** business object, the Source Object will be Worker. This field is case-sensitive.
-    * **Target Object** is the destination of your search. Using the previous example, the **Dependent** business object would be the Target Object. This field is case-sensitive.
-    * **Depth Level** defines how many levels deep the search should traverse to locate the desired business object. In the above example, reaching the **Dependent** business object requires traversing one level. If the available paths at a given depth level do not meet your needs, you can specify a higher number. The minimum Depth Level is 1, and while there is no maximum limit, increasing the depth significantly extends processing time due to exponential complexity.
-    * Clicking **Find Paths** shows possible connections from Source Object to Target Object within the specified Depth Level.
-      * Every path features two buttons - **Plot Path** and **Field Paths**.
-      * **Plot Path** adds the business objects from the selected path to the graph and updates connections between all business objects present on the graph.
-      * **Field Paths** displays possible field combinations that connect business objects from the selected path. Since multiple fields can link the same business objects, this screen presents every potential path, showing how fields establish those connections.
-        * Each path includes a **Calculated Fields** button that, when clicked, displays instructions for creating calculated fields for the selected path. Users can choose between **LRV + ESI** or **ARI** calculated fields.
+  * The five most connected business objects are displayed on the graph. Clicking on a business object opens a panel with its links to and from other objects. From that panel, neighbouring objects can be added to or removed from the graph, and the object can be used as the source or target of a path search. Clicking on a line lists the fields connecting the two objects. Objects can be dragged, and the graph can be zoomed, fitted to the screen or cleared using the controls at the bottom.
+  * The top bar features a search box, a **Find paths** button, a **Files** menu, and light/dark theme and help buttons.
+  * The search box (press `/` to jump to it) finds business objects, tolerates typos and initials, and lets you add, remove and locate them on the graph. The **ab** button switches to exact match (whole words, in order). The same button is available on every filter.
+  * **Files** lets you add more files, or remove one or all of them.
+  * **Find paths** enables the discovery of potential links between two business objects.
+    * It has three inputs (**Source**, **Target**, **Max depth**) and a **Find paths** button.
+    * **Source** represents the starting point of your search. When creating calculated fields, the Source is the business object onto which you want to bring a specific field. For example, if you're building a report based on the **Worker** business object and need to include the **Additional Nationalities** field from the **Dependent** business object, the Source will be Worker. Pick it from the list of suggestions.
+    * **Target** is the destination of your search. Using the previous example, the **Dependent** business object would be the Target. Pick it from the list of suggestions.
+    * **Max depth** defines how many levels deep the search should traverse to locate the desired business object. In the above example, reaching the **Dependent** business object requires traversing one level. If the available paths at a given depth level do not meet your needs, you can specify a higher number. Leave it empty to search every length. Increasing the depth significantly extends processing time due to exponential complexity.
+    * Clicking **Find paths** lists possible connections from Source to Target within the depth, shortest first. A filter box narrows the list.
+      * The search stops at 5,000 paths to keep things quick. **Keep searching** continues it.
+      * Every path features two buttons: **Show on graph** and **Fields**.
+      * **Show on graph** adds the business objects from the selected path to the graph and highlights the path.
+      * **Fields** displays possible field combinations that connect business objects from the selected path, with a filter. Since multiple fields can link the same business objects, this screen presents every potential path, showing how fields establish those connections.
+        * Each combination includes a **Calculated fields** button that, when clicked, displays instructions for creating calculated fields for the selected combination. Users can choose between **LRV + ESI** or **ARI** calculated fields, and copy any card or all of them.
 
 ## ⚠️ Limitations
 

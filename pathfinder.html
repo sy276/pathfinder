@@ -1,1461 +1,1055 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Visualize and analyze relationships between Workday business objects through an interactive graph." />
-  <meta name="color-scheme" content="light dark" />
-  <title>Pathfinder</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Explore how Workday business objects connect, find traversal paths, and generate LRV + ESI and ARI calculated fields.">
+<title>Pathfinder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 13.5 14 8 5 1.7z' fill='none' stroke='%237d7d7d' stroke-width='.8'/%3E%3Ccircle cx='2.5' cy='13.5' r='2.5' fill='%23f46332'/%3E%3Ccircle cx='5' cy='1.7' r='1.7' fill='%23ff6b6b'/%3E%3Ccircle cx='14' cy='8' r='2' fill='%23ffc800'/%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
+<style>
+:root{color-scheme:light dark;--top:56px;
+--bg:light-dark(#f4f5f8,#0d1117);--dot:light-dark(#dde1e9,#1b2230);--panel:light-dark(#fff,#151b25);--sunk:light-dark(#f1f3f7,#1b2230);
+--ink:light-dark(#151b26,#e9edf4);--mute:light-dark(#596377,#9ba5b7);--line:light-dark(#e3e7ee,#272f3f);--line2:light-dark(#cdd3de,#3a4459);
+--acc:light-dark(#3a54d6,#93a7ff);--acc-soft:light-dark(#eaeefd,#1f2846);--route:light-dark(#e5580c,#ff8a4c);--lk:light-dark(#b4bcca,#4d596f);--bad:light-dark(#c8324a,#ff8a9a);
+--shc:light-dark(rgba(21,27,38,.24),rgba(0,0,0,.6));--float:0 0 0 1px var(--line),0 14px 32px -14px var(--shc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 "Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://cdn.sheetjs.com" crossorigin>
-  <link rel="preconnect" href="https://d3js.org" crossorigin>
+/* controls */
+button{font:inherit;font-weight:500;color:inherit;height:32px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;cursor:pointer;background:var(--panel);border:1px solid var(--line2);border-radius:8px;transition:background .15s,border-color .15s,color .15s}
+button:hover{background:var(--sunk)}
+button.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.pri:hover{background:color-mix(in srgb,var(--ink) 86%,var(--bg))}
+button:disabled{opacity:.4;pointer-events:none}
+button.ib{width:32px;padding:0;background:transparent;border-color:transparent;color:var(--mute)}
+button.ib:hover{background:var(--sunk);color:var(--ink)}
+button.ib .i{width:17px;height:17px}
+button.lnk{height:26px;padding:0 8px;font-size:12.5px;background:transparent;border-color:transparent;color:var(--acc)}
+button.lnk:hover{background:var(--acc-soft)}
+button.lnk .i{width:14px;height:14px}
+button.quiet{background:transparent;border-color:transparent}
+button.warn{color:var(--bad)}button.warn:hover{background:color-mix(in srgb,var(--bad) 12%,transparent)}
+input{font:inherit;color:inherit;height:36px;width:100%;padding:0 12px;background:var(--panel);border:1px solid var(--line2);border-radius:8px;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:var(--mute);opacity:.85}
+input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+input[type=search]{appearance:none}input[type=search]::-webkit-search-cancel-button{display:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:block;margin:0 0 5px;font-size:12.5px;font-weight:550;color:var(--mute)}
+kbd{font:inherit;font-size:12px;line-height:1;padding:3px 6px;color:var(--mute);background:var(--panel);border:1px solid var(--line2);border-radius:5px}
+mark{background:color-mix(in srgb,var(--acc) 26%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;flex:none;border-radius:50%}
+.sw.off{box-shadow:inset 0 0 0 1.5px var(--line2)}
 
-  <link rel="icon" type="image/svg+xml"
-    href='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22999%22%20height%3D%22999%22%20fill%3D%22white%22%20class%3D%22bi%20bi-bounding-box-circles%22%0A%20%20%20%20viewBox%3D%220%200%2016%2016%22%3E%0A%20%20%20%20%3Cline%20x1%3D%222.5%22%20y1%3D%2213.5%22%20x2%3D%2214%22%20y2%3D%228%22%20style%3D%22stroke%3A%237D7D7D%3Bstroke-width%3A0.8%22%20%2F%3E%0A%20%20%20%20%3Cline%20x1%3D%225%22%20y1%3D%221.7%22%20x2%3D%222.5%22%20y2%3D%2213.5%22%20style%3D%22stroke%3A%237D7D7D%3Bstroke-width%3A0.8%22%20%2F%3E%0A%20%20%20%20%3Cline%20x1%3D%2214%22%20y1%3D%228%22%20x2%3D%225%22%20y2%3D%221.7%22%20style%3D%22stroke%3A%237D7D7D%3Bstroke-width%3A0.8%22%20%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%222.5%22%20cy%3D%2213.5%22%20r%3D%222.5%22%20fill%3D%22%23f46332%22%20%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%225%22%20cy%3D%221.7%22%20r%3D%221.7%22%20fill%3D%22%23ff6b6b%22%20%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2214%22%20cy%3D%228%22%20r%3D%222.0%22%20fill%3D%22%23ffc800%22%20%2F%3E%0A%3C%2Fsvg%3E' />
+/* top bar */
+.top{position:fixed;inset:0 0 auto 0;height:var(--top);z-index:8;display:grid;grid-template-columns:1fr minmax(0,560px) 1fr;align-items:center;gap:20px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;justify-self:start;gap:10px;font-size:15px;font-weight:650;letter-spacing:-.01em}
+.search{position:relative;width:100%;max-width:560px;justify-self:center}
+.search>.i{position:absolute;left:12px;top:10px;color:var(--mute);pointer-events:none}
+.search input{padding:0 44px 0 36px;background:var(--sunk);border-color:transparent}
+.search input:focus{background:var(--panel);border-color:var(--acc)}
+.search kbd{position:absolute;right:40px;top:8px;pointer-events:none}.search input:focus~kbd{display:none}
+.acts{display:flex;align-items:center;justify-self:end;gap:8px}.vr{width:1px;height:20px;margin:0 4px;background:var(--line)}
+.sug{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:9;margin:0;padding:0 4px 4px;list-style:none;max-height:min(56vh,420px);overflow:auto;overscroll-behavior:contain;background:var(--panel);border-radius:10px;box-shadow:var(--float)}
+.sug:empty{display:none}
+.sug li{display:flex;align-items:center;gap:10px;height:36px;padding:0 6px 0 10px;border-radius:6px;cursor:pointer}
+.sug li.on,.sug li:hover{background:var(--sunk)}
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
-    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+/* canvas */
+#chart{position:fixed;inset:var(--top) 0 0 0;background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:24px 24px}
+#chart svg{display:block;width:100%;height:100%}
+.dock{position:fixed;left:16px;bottom:16px;z-index:5;display:flex;align-items:center;padding:3px;background:var(--panel);border-radius:10px;box-shadow:var(--float)}
+body:not(.has) .dock{display:none}
+.dock .ib{width:30px;height:30px}
+#stat{display:flex;align-items:center;align-self:stretch;margin:3px 0 3px 4px;padding:0 10px 0 12px;border-left:1px solid var(--line);font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+#stat:empty{display:none}
+.lg{cursor:pointer;transition:opacity .2s}
+.lh{fill:none;stroke:transparent;stroke-width:var(--hit,10px);stroke-linecap:round;pointer-events:stroke}
+.lk{fill:none;stroke:var(--lk);stroke-width:var(--w,1.75px);pointer-events:none;transition:stroke .2s,stroke-width .2s}
+.lg.nb .lk{stroke:color-mix(in srgb,var(--acc) 70%,var(--lk))}
+.lg:hover .lk,.lg.pk .lk{stroke:var(--acc);stroke-width:calc(var(--w,1.75px) + 1.1px)}
+.lg.on .lk{stroke:var(--route);stroke-width:calc(var(--w,1.75px) + 1.5px)}
+@media(pointer:coarse){.lh{stroke-width:calc(var(--hit,10px)*2.2)}.search kbd{display:none}}
+.nd{cursor:pointer;outline:none;stroke:var(--bg);stroke-width:2;transition:opacity .2s}
+.nd.sel{stroke:var(--ink);stroke-width:3}.nd.rt{stroke:var(--route);stroke-width:3.5}.nd:focus-visible{stroke:var(--acc);stroke-width:3.5}
+.lb{font-size:calc(12px*var(--ls,1));font-weight:550;pointer-events:none;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;fill:var(--ink);text-anchor:middle;transition:opacity .2s}
+.dim{opacity:.13}.far .lb:not(.hot){opacity:0}
+/* dense graphs skip the fades: animating hundreds of elements at once makes hover lag */
+.lite .lg,.lite .lk,.lite .nd,.lite .lb{transition:none}
+marker path{fill:context-stroke}
+.halo{fill:none;stroke-width:2.5;pointer-events:none}
 
-  <script src="https://d3js.org/d3.v7.min.js" defer></script>
+/* side panel */
+#panel{position:fixed;top:var(--top);right:0;bottom:0;z-index:6;width:min(420px,100vw);display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--float);visibility:hidden;transform:translateX(104%);transition:transform .24s cubic-bezier(.2,.7,.2,1),width .2s ease,visibility 0s linear .24s}
+#panel.open{visibility:visible;transform:none;transition-delay:0s}
+#panel.wide{width:min(max(68vw,560px),100vw)}
+.ph{display:flex;align-items:center;gap:4px;min-height:60px;padding:8px 10px 8px 18px;border-bottom:1px solid var(--line)}
+.ph>.ib:first-child{margin-left:-8px}
+.ttl{flex:1;min-width:0}
+.ttl h2{margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttl p{margin:1px 0 0;font-size:12.5px;color:var(--mute)}
+.pb{flex:1;overflow:auto;padding:18px 18px 28px}
+.acts2{display:flex;gap:8px;margin-bottom:16px}.acts2 button{flex:1}.acts2 .quiet{flex:none}
+.tb{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-bottom:6px}.tb input{flex:1;margin-right:4px}
+.sec{border-bottom:1px solid var(--line)}
+.sec summary{display:flex;align-items:center;gap:8px;padding:12px 2px;font-weight:600;list-style:none;cursor:pointer;user-select:none}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary .ct{padding:1px 8px;border-radius:999px;background:var(--sunk)}
+.sec .cv{color:var(--mute);transition:transform .15s}.sec[open] .cv{transform:rotate(90deg)}
+.sec ul{margin:0;padding:0 0 8px;list-style:none}
+.sec li{display:flex;align-items:center;gap:10px;min-height:34px;padding:2px 4px 2px 6px;border-radius:6px}.sec li:hover{background:var(--sunk)}
+.note{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:var(--sunk);color:var(--mute);font-size:13px;line-height:1.5}
+.note.warn{box-shadow:inset 3px 0 0 var(--route)}
+.note.more{display:flex;align-items:center;justify-content:space-between;gap:12px}.note.more button{flex:none;height:28px;padding:0 10px;font-size:13px;color:var(--ink)}
+.frm{display:grid;grid-template-columns:1fr 36px 1fr;gap:12px 4px;align-items:end;margin-bottom:18px}
+.frm .go{grid-column:1/-1;display:flex;align-items:end;gap:10px}.frm .go>.dp{width:138px}.frm .go .pri{flex:1;height:36px}
+.cb{position:relative}button.swp{width:36px;height:36px}
+.pg{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:30px;margin:0 0 8px;font-size:12.5px;color:var(--mute)}
+.pg .ib{width:28px;height:28px}
+.plist{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.pi{padding:12px 12px 8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;transition:border-color .15s}.pi:hover{border-color:var(--line2)}
+.pi .route,.pi .chain{margin:0}
+.pa{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.pa .pr{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;margin-left:auto}.pa .pr .ct{margin-right:4px}.pa button{height:28px;padding:0 10px;font-size:13px}
+.route,.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px 2px;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:2px 9px;border-radius:6px;background:var(--sunk);font-size:13px;font-weight:550;line-height:1.6}
+.chip.fv{background:none;border:1px dashed var(--line2);font-weight:450}
+.sep{width:14px;height:14px;color:var(--mute);opacity:.65}
+.tg{font-style:normal;font-family:inherit;font-size:11px;line-height:1.5;padding:0 6px;border:1px solid currentColor;border-radius:4px;color:var(--mute)}.tg.m{color:var(--route)}
+#cl,#pl{margin-top:14px}
+.seg{display:flex;margin-bottom:12px;padding:3px;background:var(--sunk);border-radius:9px}
+.seg button{flex:1;height:30px;background:none;border:0;border-radius:7px;color:var(--mute)}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 2px var(--shc)}
+.card{margin-bottom:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.card header{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:var(--sunk);border-bottom:1px solid var(--line)}
+.mono{font:600 12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-word}
+.card dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;margin:0}
+.card dt,.card dd{margin:0;padding:7px 12px;border-top:1px solid var(--line);word-break:break-word}
+.card dt:first-child,.card dt:first-child+dd{border-top:0}
+.card dt{font-size:13px;color:var(--mute)}.card dd.ph-val{color:var(--acc);font-style:italic}
 
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+/* empty state, drop, busy, toast */
+#empty{position:fixed;inset:var(--top) 0 0 0;z-index:4;display:grid;place-items:center;padding:24px;overflow:auto}
+.hero{width:min(520px,100%);padding:40px 40px 32px;text-align:center;background:var(--panel);border-radius:16px;box-shadow:var(--float)}
+.hero .art{display:block;margin:0 auto 22px}
+.hero h1{text-wrap:balance;margin:0 0 20px;font-size:24px;font-weight:650;letter-spacing:-.02em;line-height:1.25}
+.hero p{max-width:44ch;margin:0 auto;color:var(--mute);line-height:1.55;text-wrap:pretty}
+.hero .sub{max-width:none;margin-top:20px;font-size:12.5px}.hero .sub span{display:block}.hero .sub span+span{margin-top:2px}.hero a{color:var(--acc)}
+#drop{position:fixed;inset:var(--top) 0 0 0;z-index:40;display:grid;place-items:center;pointer-events:none;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(3px)}
+#drop div{padding:28px 44px;border:1.5px dashed var(--acc);border-radius:14px;background:var(--panel);color:var(--acc);font-weight:600}
+#busy{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+#busy div{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--panel);border-radius:12px;box-shadow:var(--float);font-weight:550}
+.spin{width:18px;height:18px;border:2px solid var(--line2);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+.bz{display:grid;gap:8px;min-width:0;font-variant-numeric:tabular-nums}
+.bar{display:block;width:280px;max-width:56vw;height:6px;overflow:hidden;border-radius:99px;background:var(--sunk)}
+.bar i{display:block;width:0;height:100%;border-radius:inherit;background:var(--acc);transition:width .15s linear}
+#toast{position:fixed;bottom:20px;left:calc(50% - var(--pw,0px)/2);z-index:20;max-width:min(520px,90vw);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:13.5px;box-shadow:var(--float);opacity:0;pointer-events:none;transform:translate(-50%,16px);transition:.25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#tip{position:fixed;left:0;top:0;z-index:12;max-width:270px;padding:7px 11px;border-radius:9px;background:var(--ink);color:var(--bg);font-size:12.5px;line-height:1.45;box-shadow:var(--float);opacity:0;pointer-events:none;transition:opacity .12s}
+#tip.on{opacity:1}#tip b{display:block;font-weight:600;overflow-wrap:anywhere}#tip span{display:block;opacity:.78}
 
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"
-    defer></script>
-
-  <style>
-    :root {
-      --bg: #fefefe;
-      --ink: #222;
-      --muted: #6c757d;
-      --link: #999;
-      --link-hover: #666;
-      --tooltip-bg: #fafafa;
-      --tooltip-border: #ccc;
-    }
-
-    html,
-    body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      width: 100%;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial;
-      overflow: hidden;
-      background: var(--bg);
-      color: var(--ink);
-    }
-
-    #main-content {
-      display: none;
-    }
-
-    #initial-upload-container {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-    }
-
-    .custom-flex-layout {
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      width: 100%;
-    }
-
-    #upload-container,
-    #map-container {
-      position: absolute;
-      top: 5%;
-      width: 25vw;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-
-    #upload-container {
-      left: 0;
-    }
-
-    #map-container {
-      left: 75%;
-    }
-
-    #search-container {
-      position: absolute;
-      top: 5%;
-      left: 25%;
-      width: 50vw;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-    }
-
-    #search {
-      width: 100%;
-      border-top-right-radius: 4px;
-      border-bottom-right-radius: 4px;
-    }
-
-    #search-icon {
-      border-top-left-radius: 4px;
-      border-bottom-left-radius: 4px;
-    }
-
-    #suggestions {
-      background: #fff;
-      border-radius: 4px;
-      width: 100%;
-      border: 1px solid #ccc;
-      border-top: none;
-      max-height: 40vh;
-      overflow-y: auto;
-      position: relative;
-      display: none;
-    }
-
-    #suggestions .item {
-      padding: .375rem .5rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: .5rem;
-      font-size: 0.875rem;
-    }
-
-    #suggestions .item:hover,
-    #suggestions .item.active {
-      background: hsla(0, 0%, 90%, .5);
-    }
-
-    #chart {
-      width: 100vw;
-      height: 100vh;
-    }
-
-    .link {
-      stroke: var(--link);
-      stroke-opacity: .85;
-      fill: none;
-      stroke-width: 2.5px;
-      cursor: pointer;
-      transition: stroke .2s ease, stroke-width .2s ease;
-    }
-
-    .link:hover {
-      stroke: var(--link-hover);
-    }
-
-    .node {
-      cursor: pointer;
-      stroke: #fff;
-      stroke-width: 1.5px;
-      transition: r .25s ease, stroke .2s ease, stroke-width .2s ease;
-    }
-
-    .node:focus {
-      outline: none;
-      stroke: black;
-      stroke-width: 3;
-    }
-
-    .label {
-      font-size: 12px;
-      pointer-events: none;
-      user-select: none;
-    }
-
-    .user-message {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 5px 10px;
-      border-radius: 10px;
-      font-size: 14px;
-      display: none;
-      z-index: 1000;
-      transition: opacity .35s ease-in-out;
-    }
-
-    .modal-dialog {
-      max-width: 85vw;
-      max-height: 85vh;
-    }
-
-    .modal-content {
-      height: 80vh;
-      overflow-y: auto;
-    }
-
-    #link-tooltip,
-    #node-tooltip {
-      cursor: grab;
-      position: absolute;
-      display: none;
-      background: var(--tooltip-bg);
-      border: 1px solid var(--tooltip-border);
-      padding: 8px;
-      border-radius: 4px;
-      font-size: 14px;
-      box-shadow: 0 0 4px rgba(0, 0, 0, .2);
-      z-index: 99999;
-      max-height: 240px;
-      overflow-y: auto;
-      pointer-events: auto;
-      transition: opacity .15s ease;
-      max-width: min(520px, calc(100vw - 16px));
-    }
-
-    .toolbar {
-      position: absolute;
-      right: 1rem;
-      bottom: 1rem;
-      z-index: 10;
-      display: flex;
-      gap: .5rem;
-    }
-
-    .toolbar .btn {
-      padding: .375rem .5rem;
-    }
-
-    #loadingOverlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(255, 255, 255, .85);
-      z-index: 2000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      #loadingOverlay {
-        background: rgba(0, 0, 0, .35);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      * {
-        transition: none !important;
-        animation-duration: 0.001ms !important;
-        animation-iteration-count: 1 !important;
-      }
-    }
-
-    .link.highlight {
-      stroke: #000 !important;
-      stroke-opacity: 1 !important;
-      marker-end: url(#arrow-black) !important;
-    }
-
-    marker path {
-      fill: #999;
-      fill-opacity: 1;
-    }
-
-    marker#arrow-black path {
-      fill: #000 !important;
-    }
-
-    #suggestions .btn,
-    .copy-btn {
-      padding: .15rem .35rem;
-      font-size: .75rem;
-    }
-
-    .node:hover,
-    .node.selected {
-      stroke: #000 !important;
-      stroke-width: 2 !important;
-    }
-
-    .search-suggestions-button {
-      flex: 0 0 40% !important;
-      max-width: 40% !important;
-    }
-  </style>
+@media(max-width:900px){.acts .lbl{display:none}.acts button:not(.ib){padding:0 10px}}
+@media(max-width:640px){.brand span{display:none}.top{gap:12px}#panel,#panel.wide{width:100vw}.hero{padding:28px 20px}#stat{display:none}}
+.sec li.lr{display:grid;grid-template-columns:10px minmax(0,1fr) 72px 68px;column-gap:10px}
+.sec li.lr .ct,.search .sug .ct{text-align:right}
+.sec li.lr .lnk,.search .sug .lnk{width:68px;padding:0}
+.search .sug li{display:grid;grid-template-columns:10px minmax(0,1fr) 64px 140px;column-gap:10px}
+.sug .act{display:flex;justify-content:flex-end;gap:4px}
+/* windowed list: a sticky count on top, spacers stand in for the rows out of view */
+.sug li.cap,.search .sug li.cap{display:block;position:sticky;top:0;z-index:1;height:26px;line-height:26px;padding:0 10px;border-radius:0;font-size:11.5px;color:var(--mute);background:var(--panel);cursor:default}
+.sug li.sp,.search .sug li.sp{display:block;padding:0;pointer-events:none}
+.sug li.cap:hover,.sug li.sp:hover{background:var(--panel)}
+/* exact-match switch inside a search box */
+.iw{position:relative;display:block}.tb .iw{flex:1;margin-right:4px}.tb .iw input{margin:0}.iw input,.cb input{padding-right:38px}
+button.ex{position:absolute;right:6px;top:6px;width:26px;height:24px;padding:0;display:grid;place-items:center;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.04em;color:var(--mute);background:transparent;border:1px solid transparent;border-radius:6px}
+button.ex:hover{background:var(--sunk);color:var(--ink)}
+button.ex[aria-pressed=true]{color:var(--acc);background:var(--acc-soft);border-color:var(--acc)}
+.cb button.ex{top:auto;bottom:6px}
+.pgb{display:flex;align-items:center;gap:2px;margin-left:auto}
+.pgj{display:flex;align-items:center;gap:6px;margin:0 6px;font-weight:400;white-space:nowrap}
+input.pgi{width:56px;height:28px;padding:0 6px;text-align:center;appearance:textfield}
+input.pgi::-webkit-inner-spin-button,input.pgi::-webkit-outer-spin-button{appearance:none;margin:0}
+@media(max-width:640px){.search .sug li{grid-template-columns:10px minmax(0,1fr) auto}.search .sug .ct{display:none}}
+.sec li.fr{display:grid;grid-template-columns:minmax(0,1fr) 54px;column-gap:12px;padding-block:5px}
+.fn{overflow-wrap:anywhere}
+.fr .tg{display:block;text-align:center}
+#nograph{position:fixed;inset:var(--top) 0 0 0;z-index:1;display:grid;place-items:center;padding:24px calc(24px + var(--pw,0px)) 24px 24px;text-align:center;color:var(--mute);pointer-events:none}
+#bClear:hover{color:var(--bad)}
+/* files menu */
+.cnt{font-style:normal;font-size:11.5px;font-weight:600;line-height:1;padding:3px 6px;border-radius:999px;background:var(--acc-soft);color:var(--acc);font-variant-numeric:tabular-nums}
+#bLoad .chv{width:14px;height:14px;margin-left:-2px;color:var(--mute);transition:transform .15s}
+#bLoad[aria-expanded=true]{background:var(--sunk)}#bLoad[aria-expanded=true] .chv{transform:rotate(180deg)}
+.menu{position:fixed;z-index:10;width:min(360px,calc(100vw - 16px));padding:6px;background:var(--panel);border-radius:12px;box-shadow:var(--float)}
+.mh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:6px 10px 8px}.mh b{font-weight:650}
+.fls{margin:0;padding:4px 0;list-style:none;max-height:min(46vh,320px);overflow:auto;border-block:1px solid var(--line)}
+.fi{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;column-gap:10px;min-height:46px;padding:5px 4px 5px 10px;border-radius:8px}
+.fi:hover{background:var(--sunk)}.fi>.i{color:var(--mute)}
+.fnm b{display:block;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fnm span{display:block;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.fi.ask{grid-template-columns:minmax(0,1fr) auto;background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.fq{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fa{display:flex;gap:2px}
+.mf{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px 2px}.mf.ask{padding:8px 4px 4px 10px}
+.fempty{margin:0;padding:18px 12px 20px;text-align:center;color:var(--mute);font-size:13px;border-bottom:1px solid var(--line)}
+/* filter progress */
+#sc:not(:empty){margin-top:10px}#sc .note{margin:0}
+.scan{display:flex;align-items:center;gap:10px;min-height:28px;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.scan .bar{flex:none;width:80px}.scan .st{flex:1;min-width:0}
+/* load report */
+#rpt{width:min(480px,calc(100vw - 24px));max-height:min(80vh,600px);padding:0;border:0;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--float)}
+#rpt::backdrop{background:rgba(13,17,23,.42)}
+.rp{padding:22px 22px 18px}.rp h2{margin:0 0 4px;font-size:17px;font-weight:650;letter-spacing:-.01em}
+.rl{margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--mute)}
+.rp ul{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:8px}
+.rp li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;padding:10px 12px;border-radius:10px;background:var(--sunk)}
+.rp li .i{margin-top:2px}.rp li .i.bad{color:var(--bad)}.rp li .i.warn{color:var(--route)}
+.rp li b{display:block;font-weight:600;overflow-wrap:anywhere}
+.rp li p{margin:2px 0 0;font-size:13px;line-height:1.5;color:var(--mute);overflow-wrap:anywhere}
+.rf{display:flex;align-items:center;justify-content:space-between;gap:12px}.rf a{font-size:12.5px;color:var(--acc)}.rb{display:flex;gap:8px;margin-left:auto}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
-
 <body>
 
-  <div id="fileMessage" class="user-message bg-warning" role="status" aria-live="polite"></div>
-
-  <div id="initial-upload-container" class="text-center">
-    <div class="position-absolute top-0 end-0 m-5">
-      <a id="helpBtn" class="btn btn-outline-primary" title="Help"
-        href="https://github.com/sy276/pathfinder?tab=readme-ov-file#-pathfinder" target="_blank"
-        rel="noopener noreferrer">
-        <i class="bi bi-info-circle"></i>&nbsp;&nbsp;Help
-      </a>
-    </div>
-    <div class="d-flex flex-column align-items-center">
-      <div class="fs-5 fw-medium text-secondary mb-3">⚡ Upload files to get started.</div>
-      <button id="initial-uploadBtn" class="btn btn-outline-primary me-2 w-50" title="Upload files">
-        <i class="bi bi-upload"></i>
-      </button>
-      <input type="file" id="initial-fileInput" accept=".json,.xlsx,.xls,.zip" multiple style="display:none;" />
-    </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-search" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></symbol><symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol><symbol id="i-minus" viewBox="0 0 20 20"><path d="M4 10h12"/></symbol><symbol id="i-fit" viewBox="0 0 20 20"><path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4"/></symbol><symbol id="i-close" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></symbol><symbol id="i-back" viewBox="0 0 20 20"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16"/></symbol><symbol id="i-chev" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></symbol><symbol id="i-expand" viewBox="0 0 20 20"><path d="M11 4h5v5M9 16H4v-5M16 4l-5.5 5.5M4 16l5.5-5.5"/></symbol><symbol id="i-shrink" viewBox="0 0 20 20"><path d="M16 9h-5V4M4 11h5v5M11 9l5-5M9 11l-5 5"/></symbol><symbol id="i-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></symbol><symbol id="i-moon" viewBox="0 0 20 20"><path d="M16.5 11.6A6.8 6.8 0 0 1 8.4 3.5a6.8 6.8 0 1 0 8.1 8.1z"/></symbol><symbol id="i-help" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M7.9 8a2.2 2.2 0 1 1 3.3 1.9c-.8.5-1.2.9-1.2 1.8M10 14.2v.1"/></symbol><symbol id="i-upload" viewBox="0 0 20 20"><path d="M10 13V4M6.5 7.5 10 4l3.5 3.5M4 13v2.5h12V13"/></symbol><symbol id="i-swap" viewBox="0 0 20 20"><path d="M4 7h11l-3-3M16 13H5l3 3"/></symbol><symbol id="i-copy" viewBox="0 0 20 20"><rect x="7" y="7" width="9" height="9" rx="1.8"/><path d="M13 7V5a1.8 1.8 0 0 0-1.8-1.8H5A1.8 1.8 0 0 0 3.2 5v6.2A1.8 1.8 0 0 0 5 13h2"/></symbol><symbol id="i-route" viewBox="0 0 20 20"><circle cx="5" cy="15.5" r="1.8"/><circle cx="15" cy="4.5" r="1.8"/><path d="M6.8 15.5H11a2.5 2.5 0 0 0 0-5H9a2.5 2.5 0 0 1 0-5h4.2"/></symbol><symbol id="i-prev" viewBox="0 0 20 20"><path d="m12 5-5 5 5 5"/></symbol><symbol id="i-first" viewBox="0 0 20 20"><path d="m11 5-5 5 5 5M16 5l-5 5 5 5"/></symbol><symbol id="i-last" viewBox="0 0 20 20"><path d="m9 5 5 5-5 5M4 5l5 5-5 5"/></symbol><symbol id="i-clear" viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l.7 10h6.6L14 6M8.5 9v4M11.5 9v4"/></symbol><symbol id="i-down" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></symbol><symbol id="i-file" viewBox="0 0 20 20"><path d="M6 3h5.5L15 6.5V16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M11 3v4h4"/></symbol><symbol id="i-alert" viewBox="0 0 20 20"><path d="M10 3.4 2.9 16h14.2z"/><path d="M10 8.4v3.5M10 14.1v.1"/></symbol></defs></svg>
+<header class="top">
+  <div class="brand"><svg width="24" height="24" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5 14 8 5 1.7z" fill="none" stroke="#7d7d7d" stroke-width=".8"/><circle cx="2.5" cy="13.5" r="2.5" fill="#f46332"/><circle cx="5" cy="1.7" r="1.7" fill="#ff6b6b"/><circle cx="14" cy="8" r="2" fill="#ffc800"/></svg><span>Pathfinder</span></div>
+  <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" autocomplete="off" placeholder="Search business objects" aria-label="Search business objects" role="combobox" aria-expanded="false" aria-controls="sug"><kbd>/</kbd><button type="button" id="exq" class="ex" data-v="q" aria-pressed="false" title="Exact match: whole words, in order" aria-label="Exact match">ab</button><ul id="sug" class="sug" role="listbox"></ul></div>
+  <div class="acts">
+    <button id="bPaths" class="pri" disabled aria-label="Find paths"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg><span class="lbl">Find paths</span></button>
+    <button id="bLoad" title="Add or remove files" aria-label="Files" aria-haspopup="dialog" aria-expanded="false" aria-controls="fmenu"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Files</span><i class="cnt" id="fcount" hidden></i><svg class="i chv" aria-hidden="true"><use href="#i-down"/></svg></button>
+    <div id="fmenu" class="menu" role="dialog" aria-label="Files" hidden></div>
+    <i class="vr"></i>
+    <button id="bTheme" class="ib" aria-label="Toggle light or dark theme"></button>
+    <button id="bHelp" class="ib" title="Help and documentation" aria-label="Help and documentation"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg></button>
   </div>
-
-  <div id="main-content">
-    <div class="d-flex custom-flex-layout mb-2">
-      <div id="upload-container">
-        <button id="uploadBtn" class="btn btn-outline-primary me-2 w-50" title="Upload files">
-          <i class="bi bi-upload"></i>&nbsp;&nbsp;Fileloader
-        </button>
-        <input type="file" id="fileInput" accept=".json,.xlsx,.xls,.zip" multiple style="display:none;" />
-      </div>
-
-      <div id="search-container">
-        <div class="input-group d-flex align-items-center flex-nowrap">
-          <span id="search-icon" class="text-primary input-group-text border-primary bg-white"><i
-              class="bi bi-search"></i></span>
-          <input class="form-control border-primary" id="search" type="search"
-            placeholder="Search for business objects.." aria-label="Search" title="Search for business objects"
-            autocomplete="off">
-        </div>
-        <div id="suggestions" class="rounded-bottom" role="listbox" aria-label="Search suggestions"></div>
-      </div>
-
-      <div id="map-container">
-        <button id="mapBtn" class="btn btn-outline-primary me-2 w-50" title="Find object relationships">
-          <i class="bi bi-compass"></i>&nbsp;&nbsp;Pathfinder
-        </button>
-      </div>
-    </div>
-
-    <div class="toolbar">
-      <button id="fitBtn" class="btn btn-outline-primary btn-sm" title="Fit to view (nodes)">
-        <i class="bi bi-aspect-ratio"></i>
-      </button>
-      <button id="resetBtn" class="btn btn-outline-primary btn-sm" title="Reset zoom">
-        <i class="bi bi-zoom-out"></i>
-      </button>
-    </div>
-
-    <div id="link-tooltip"></div>
-    <div id="node-tooltip"></div>
-    <div id="chart" aria-label="Graph canvas"></div>
-  </div>
-
-  <div class="modal fade" id="mapModal" tabindex="-1" aria-labelledby="mapModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="mapModalLabel">Pathfinder</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <div class="mb-3">
-            <label for="startBO" class="form-label"><strong>Source</strong> Object</label>
-            <input class="form-control" list="businessObjects" id="startBO" placeholder="Search for source objects..">
-          </div>
-          <div class="mb-3">
-            <label for="endBO" class="form-label"><strong>Target</strong> Object</label>
-            <input class="form-control" list="businessObjects" id="endBO" placeholder="Search for target objects..">
-          </div>
-          <div class="mb-3">
-            <label for="depthLevel" class="form-label"><strong>Depth</strong> Level</label>
-            <input type="number" class="form-control" id="depthLevel" value="1" min="1" max="99" />
-          </div>
-          <button id="mapSearchBtn" class="btn btn-outline-primary w-100"><i class="bi bi-search"></i>&nbsp;&nbsp;Find
-            Paths</button>
-          <hr>
-          <div id="mapSearchResults" class="mt-2"></div>
-          <div id="pathMessage" class="user-message bg-success text-white" role="status" aria-live="polite"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <datalist id="businessObjects"></datalist>
-
-  <div class="modal fade" id="allFieldCombinationsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">Field Paths</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <div id="allFieldCombosContainer"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal fade" id="pathDetailModal" tabindex="-1" aria-labelledby="pathDetailModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="pathDetailModalLabel">Calculated Fields</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <div class="alert alert-secondary" role="alert">
-            <div class="d-flex mb-2">
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="calcFieldsRadio" id="lrvesiCalcFieldsRadio"
-                  value="LRV + ESI" checked>
-                <label class="form-check-label small" for="lrvesiCalcFieldsRadio">LRV + ESI</label>
-              </div>
-              <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="calcFieldsRadio" id="ariCalcFieldsRadio" value="ARI">
-                <label class="form-check-label small" for="ariCalcFieldsRadio">ARI</label>
-              </div>
-            </div>
-            <div class="small">ℹ️ For multi-instance fields, an LRV + ESI can always be replaced with an ARI, and vice
-              versa, even at the individual field level.</div>
-          </div>
-          <div id="lrvesiDiv"></div>
-          <div id="ariDiv" style="display:none;"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="loadingOverlay" aria-live="assertive" aria-busy="true">
-    <div class="text-center">
-      <div class="spinner-border" role="status" aria-hidden="true"></div>
-      <div class="mt-2 small" id="loadingText">Processing..</div>
-      <span class="visually-hidden">Loading</span>
-    </div>
-  </div>
-
-  <script>
-    window.addEventListener('DOMContentLoaded', () => {
-      "use strict";
-
-      const rawData = [];
-      let graphNodes = [];
-      let graphLinks = [];
-      let foundPaths = [];
-
-      let adjacencyList = {};
-      const reverseAdjacencyList = {};
-      let allBusinessObjects = [];
-      const edgeFieldMap = new Map();
-      const incomingMap = new Map();
-
-      const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-      const keyBR = (B, R) => `${B}||${R}`;
-
-      const fileMessage = document.getElementById("fileMessage");
-      const pathMessage = document.getElementById("pathMessage");
-      const overlay = document.getElementById("loadingOverlay");
-      const loadingText = document.getElementById("loadingText");
-      const setLoading = (msg) => { loadingText.textContent = msg; };
-      const startLoading = (msg) => { setLoading(msg || "Processing.."); overlay.style.display = "flex"; };
-      const endLoading = () => { overlay.style.display = "none"; };
-      const show = el => { el.style.display = "block"; el.style.opacity = "1"; };
-      const hide = el => { el.style.opacity = "0"; setTimeout(() => { el.style.display = "none"; }, 200); };
-      const nextIdle = () => new Promise(r => (window.requestIdleCallback || ((cb) => setTimeout(cb, 0)))(r));
-
-      async function withLoading(message, fn) {
-        startLoading(message || "Processing..");
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        try { return await fn(); } finally { endLoading(); }
-      }
-
-      document.getElementById("uploadBtn").addEventListener("click", () => document.getElementById("fileInput").click(), { passive: true });
-      document.getElementById("initial-uploadBtn").addEventListener("click", () => document.getElementById("initial-fileInput").click(), { passive: true });
-      document.getElementById("fileInput").addEventListener("change", handleFileSelect);
-      document.getElementById("initial-fileInput").addEventListener("change", handleFileSelect);
-
-      async function handleFileSelect(event) {
-        startLoading("Reading files..");
-
-        let dataLoaded = 0;
-        const errored = [];
-        const selectedFiles = Array.from(event.target.files || []);
-        if (!selectedFiles.length) { endLoading(); return; }
-
-        const updateStatus = () => setLoading(`Parsing files (${dataLoaded} relationships)..`);
-        const noteError = (name, reason) => {
-          const msg = reason ? `${name} (${reason})` : name;
-          if (!errored.includes(msg)) errored.push(msg);
-          fileMessage.textContent = `Failed to load: ${errored.join(", ")}.`;
-          show(fileMessage); setTimeout(() => hide(fileMessage), 3200);
-        };
-
-        const normalizeHeader = (h) => (h || "").toString().replace(/\s+/g, " ").trim().toLowerCase();
-        const getCellString = (ws, r, c) => {
-          const addr = XLSX.utils.encode_cell({ r, c });
-          const cell = ws[addr];
-          return cell ? String(cell.v).trim() : "";
-        };
-        const extractPrimaryBOFromA1 = (ws) => {
-          const a1 = ws["A1"] && ws["A1"].v ? String(ws["A1"].v) : "";
-          return a1.replace(/^ *(View *Business *Object|Business *Object *Details): */i, "").trim();
-        };
-
-        function parseAndAppendJSON(txt, fileName) {
-          try {
-            const jsonData = JSON.parse(txt);
-            if (jsonData && Array.isArray(jsonData.Report_Entry)) {
-              for (const entry of jsonData.Report_Entry) {
-                if (entry.B && entry.R && entry.F) {
-                  if (entry.B !== entry.R) {
-                    rawData.push({ B: entry.B.trim(), R: entry.R.trim(), F: String(entry.F).trim() });
-                    dataLoaded++;
-                  }
-                } else if (entry.B && Array.isArray(entry.R_G)) {
-                  for (const sub of entry.R_G) {
-                    if (entry.B !== sub.R) {
-                      rawData.push({ B: entry.B.trim(), R: String(sub.R).trim(), F: String(sub.F).trim() });
-                      dataLoaded++;
-                    }
-                  }
-                } else {
-                  noteError(fileName, "unsupported schema");
-                }
-              }
-            } else {
-              noteError(fileName, "missing Report_Entry[]");
-            }
-          } catch { noteError(fileName, "invalid JSON"); }
-        }
-
-        function processWorksheet(ws, fileName) {
-          const ref = ws["!ref"]; if (!ref) return;
-          const range = XLSX.utils.decode_range(ref);
-          const headerRow = 3;
-          if (range.e.r < headerRow) return;
-
-          const headerMap = {};
-          for (let c = range.s.c; c <= range.e.c; c++) {
-            const h = getCellString(ws, headerRow, c);
-            if (h) headerMap[normalizeHeader(h)] = c;
-          }
-
-          const idxFieldName = headerMap["field name"];
-          const idxFieldType = headerMap["field type"];
-          const idxRelatedBO = headerMap["related business object"];
-          const idxAuthorized = headerMap["authorized usage"];
-          if ([idxFieldName, idxFieldType, idxRelatedBO, idxAuthorized].some(v => v == null)) return;
-
-          const primaryBO = extractPrimaryBOFromA1(ws);
-          if (!primaryBO) return;
-
-          for (let r = headerRow + 1; r <= range.e.r; r++) {
-            const fieldName = getCellString(ws, r, idxFieldName);
-            const fieldType = getCellString(ws, r, idxFieldType);
-            const relatedBO = getCellString(ws, r, idxRelatedBO);
-            const authorized = getCellString(ws, r, idxAuthorized);
-
-            if (!fieldName && !relatedBO && !fieldType && !authorized) continue;
-            if (!relatedBO) continue;
-            if ((authorized || "").toLowerCase().includes("internal")) continue;
-
-            const F = `${fieldName} (${fieldType})`.trim();
-            if (primaryBO && relatedBO && primaryBO !== relatedBO) {
-              rawData.push({ B: primaryBO.trim(), R: relatedBO.trim(), F });
-              dataLoaded++;
-            }
-          }
-        }
-
-        function parseExcelArrayBuffer(buf, fileName) {
-          try {
-            const wb = XLSX.read(buf, { type: "array" });
-            (wb.SheetNames || []).forEach(sn => {
-              const ws = wb.Sheets[sn];
-              if (ws && ws["A1"]) processWorksheet(ws, fileName);
-            });
-          } catch { noteError(fileName, "bad workbook"); }
-        }
-
-        async function processZipArrayBuffer(arrayBuffer, zipName) {
-          try {
-            const zip = await JSZip.loadAsync(arrayBuffer);
-            const entries = Object.values(zip.files || {});
-            let processed = 0;
-            for (const entry of entries) {
-              if (entry.dir) continue;
-              const lower = entry.name.toLowerCase();
-              try {
-                if (lower.endsWith(".json")) {
-                  const txt = await entry.async("string");
-                  parseAndAppendJSON(txt, entry.name);
-                } else if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
-                  const b = await entry.async("arraybuffer");
-                  parseExcelArrayBuffer(b, entry.name);
-                } else if (lower.endsWith(".zip")) {
-                  const b = await entry.async("arraybuffer");
-                  await processZipArrayBuffer(b, entry.name);
-                }
-              } catch { noteError(entry.name, "corrupt entry"); }
-              processed++; if (processed % 5 === 0) { updateStatus(); await nextIdle(); }
-            }
-          } catch { noteError(zipName, "unreadable zip"); }
-        }
-
-        function deduplicateRawData() {
-          const seen = new Set(); let write = 0;
-          for (let i = 0; i < rawData.length; i++) {
-            const d = rawData[i];
-            const B = (d.B ?? "").trim(), R = (d.R ?? "").trim(), F = (d.F ?? "").trim();
-            const k = `${B}||${R}||${F}`;
-            if (!seen.has(k)) { seen.add(k); d.B = B; d.R = R; d.F = F; rawData[write++] = d; }
-          }
-          rawData.length = write;
-        }
-
-        async function processSingleFile(file) {
-          const name = file.name || "";
-          const lower = name.toLowerCase();
-          const reader = new FileReader();
-
-          const p = new Promise((resolve) => {
-            reader.onerror = () => { noteError(name); resolve(); };
-
-            if (lower.endsWith(".json")) {
-              reader.onload = e => { parseAndAppendJSON(e.target.result, name); resolve(); };
-              reader.readAsText(file);
-            } else if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
-              reader.onload = e => { parseExcelArrayBuffer(e.target.result, name); resolve(); };
-              reader.readAsArrayBuffer(file);
-            } else if (lower.endsWith(".zip")) {
-              reader.onload = async e => { await processZipArrayBuffer(e.target.result, name); resolve(); };
-              reader.readAsArrayBuffer(file);
-            } else {
-              noteError(name, "unsupported type"); resolve();
-            }
-          });
-
-          await p; updateStatus();
-          if (dataLoaded % 500 === 0) await nextIdle();
-        }
-
-        await Promise.all(selectedFiles.map(processSingleFile));
-
-        deduplicateRawData();
-        if (rawData.length > 0) {
-          rebuildDataStructures();
-          syncAllLinksBetweenExistingNodes();
-          updateGraph();
-
-          if (graphNodes.length === 0) {
-            const counts = rawData.reduce((acc, e) => (acc[e.B] = (acc[e.B] || 0) + 1, acc), {});
-            const mostFrequentB = Object.keys(counts).reduce((a, b) => counts[a] > counts[b] ? a : b);
-            showBusinessObject(mostFrequentB);
-          }
-
-          document.getElementById("initial-upload-container").style.display = "none";
-          document.getElementById("main-content").style.display = "block";
-        }
-
-        endLoading();
-        if (event?.target) event.target.value = "";
-      }
-
-      function rebuildDataStructures() {
-        adjacencyList = {};
-        for (const k in reverseAdjacencyList) delete reverseAdjacencyList[k];
-        edgeFieldMap.clear(); incomingMap.clear();
-
-        for (const { B, R, F } of rawData) {
-          (adjacencyList[B] ||= []).push({ target: R });
-          (reverseAdjacencyList[R] ||= []).push(B);
-          const k = keyBR(B, R); if (!edgeFieldMap.has(k)) edgeFieldMap.set(k, new Set()); edgeFieldMap.get(k).add(F);
-          if (!incomingMap.has(R)) incomingMap.set(R, new Set()); incomingMap.get(R).add(B);
-        }
-        for (const B of Object.keys(adjacencyList)) {
-          const seen = new Set();
-          adjacencyList[B] = adjacencyList[B].filter(({ target }) => !seen.has(target) && seen.add(target));
-        }
-
-        const set = new Set(); for (const { B, R } of rawData) { set.add(B); set.add(R); }
-        allBusinessObjects = Array.from(set);
-        updateDatalist();
-      }
-
-      const getRelCount = (bo) =>
-        (adjacencyList[bo]?.length || 0) + ((incomingMap.get(bo)?.size) || 0);
-
-      const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-      function scoreForQuery(name, q) {
-        if (!q) return 5;
-        const a = name.toLowerCase(), b = q.toLowerCase();
-        if (a === b) return 0;
-        if (a.startsWith(b)) return 1;
-        const idx = a.indexOf(b);
-        if (idx >= 0) return 2 + idx / Math.max(1, a.length);
-        return 99;
-      }
-
-      function updateDatalist() { reorderDatalist(''); }
-
-      function reorderDatalist(query) {
-        const dataList = document.getElementById('businessObjects');
-        const q = (query || '').trim().toLowerCase();
-        const items = q
-          ? allBusinessObjects.filter(n => n.toLowerCase().includes(q))
-          : allBusinessObjects.slice();
-
-        items.sort((a, b) => {
-          const sa = scoreForQuery(a, q), sb = scoreForQuery(b, q);
-          if (sa !== sb) return sa - sb;
-          const ra = getRelCount(a), rb = getRelCount(b);
-          if (ra !== rb) return rb - ra;
-          return collator.compare(a, b);
-        });
-
-        const frag = document.createDocumentFragment();
-        for (const bo of items) { const opt = document.createElement('option'); opt.value = bo; frag.appendChild(opt); }
-        dataList.innerHTML = ''; dataList.appendChild(frag);
-      }
-
-      function buildReachableFromEndSet(end) {
-        const s = new Set([end]); const q = [end];
-        while (q.length) { const cur = q.shift(); const ups = reverseAdjacencyList[cur] || []; for (const n of ups) { if (!s.has(n)) { s.add(n); q.push(n); } } }
-        return s;
-      }
-      const getFieldsBetween = (B, R) => (edgeFieldMap.get(keyBR(B, R)) ? Array.from(edgeFieldMap.get(keyBR(B, R))) : []).sort(collator.compare);
-
-      function findAllPathsDFS(start, end, maxDepth) {
-        if (!start || !end || maxDepth < 1) return [];
-        const results = [], seen = new Set(), canReach = buildReachableFromEndSet(end);
-        function dfs(path) {
-          const last = path[path.length - 1]; const used = path.length - 1;
-          if (last === end) { const k = path.join("->"); if (!seen.has(k)) { seen.add(k); results.push(path.slice()); } return; }
-          if (used === maxDepth) return;
-          for (const { target } of (adjacencyList[last] || [])) {
-            if (path.includes(target)) continue;
-            if (!canReach.has(target)) continue;
-            path.push(target); dfs(path); path.pop();
-          }
-        }
-        if (canReach.has(start)) dfs([start]);
-        return results;
-      }
-
-      function expandFieldsForBoPath(boPath) {
-        let expansions = [[boPath[0]]];
-        const unique = new Set();
-        for (let i = 0; i < boPath.length - 1; i++) {
-          const B = boPath[i], R = boPath[i + 1];
-          const fields = getFieldsBetween(B, R);
-          const used = fields.length ? fields : ["???"];
-          const next = [];
-          for (const partial of expansions) {
-            for (const f of used) {
-              const copy = partial.slice(); copy.push(f); copy.push(R);
-              const k = copy.join(" -> "); if (!unique.has(k)) { unique.add(k); next.push(copy); }
-            }
-          }
-          expansions = next;
-        }
-        return expansions;
-      }
-
-      const width = window.innerWidth, height = window.innerHeight;
-      const svg = d3.select("#chart").append("svg").attr("width", width).attr("height", height).attr("role", "img").attr("aria-label", "Graph");
-      const container = svg.append("g").attr("class", "container");
-      const linkGroup = container.append("g").attr("class", "links");
-      const nodeGroup = container.append("g").attr("class", "nodes");
-      const labelGroup = container.append("g").attr("class", "labels");
-
-      const defs = svg.append("defs");
-
-      defs.append("marker")
-        .attr("id", "arrow")
-        .attr("viewBox", "0 -5 10 10").attr("refX", 11).attr("refY", 0)
-        .attr("markerWidth", 9).attr("markerHeight", 8).attr("markerUnits", "strokeWidth")
-        .attr("orient", "auto")
-        .append("path").attr("d", "M0,-3L6,0L0,3").attr("fill", "#999");
-
-      defs.append("marker")
-        .attr("id", "arrow-black")
-        .attr("viewBox", "0 -5 10 10").attr("refX", 11).attr("refY", 0)
-        .attr("markerWidth", 9).attr("markerHeight", 8).attr("markerUnits", "strokeWidth")
-        .attr("orient", "auto")
-        .append("path").attr("d", "M0,-3L6,0L0,3").attr("fill", "#000");
-
-      const simulation = d3.forceSimulation()
-        .force("link", d3.forceLink().id(d => d.id).distance(250).strength(0.7))
-        .force("charge", d3.forceManyBody().strength(-500))
-        .force("center", d3.forceCenter(width / 2, height / 2))
-        .force("collide", d3.forceCollide(50))
-        .force("x", d3.forceX(width / 2).strength(0.02))
-        .force("y", d3.forceY(height / 2).strength(0.02));
-
-      function resize() {
-        const w = window.innerWidth, h = window.innerHeight;
-        d3.select("#chart svg").attr("width", w).attr("height", h);
-        simulation.force("center", d3.forceCenter(w / 2, h / 2))
-          .force("x", d3.forceX(w / 2).strength(0.02))
-          .force("y", d3.forceY(h / 2).strength(0.02));
-        simulation.alpha(1).restart();
-      }
-      window.addEventListener("resize", resize, { passive: true });
-
-      const zoomHandler = d3.zoom().scaleExtent([0.1, 4]).on("zoom", (event) => { container.attr("transform", event.transform); });
-      svg.call(zoomHandler);
-
-      const dragHandler = d3.drag()
-        .on("start", (event, d) => { if (!event.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
-        .on("drag", (event, d) => { d.fx = event.x; d.fy = event.y; })
-        .on("end", (event, d) => { if (!event.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; });
-
-      let pinnedLink = null, pinnedNode = null;
-
-      let linkSelMerged = linkGroup.selectAll(".link");
-      let nodeSelMerged = nodeGroup.selectAll(".node");
-      let labelSelMerged = labelGroup.selectAll("text");
-
-      function highlightLinkEl(el, on) {
-        const sel = d3.select(el);
-        sel.classed('highlight', !!on);
-        if (on) sel.raise();
-
-        const d = sel.datum();
-        if (!d) return;
-
-        const s = (typeof d.source === "string") ? d.source : d.source.id;
-        const t = (typeof d.target === "string") ? d.target : d.target.id;
-
-        linkSelMerged.each(function (otherD) {
-          const os = (typeof otherD.source === "string") ? otherD.source : otherD.source.id;
-          const ot = (typeof otherD.target === "string") ? otherD.target : otherD.target.id;
-
-          if (os === t && ot === s) {
-            const otherSel = d3.select(this);
-
-            otherSel
-              .classed('highlight', !!on)
-              .style('pointer-events', on ? 'none' : null);
-
-            if (on) otherSel.raise();
-          }
-        });
-      }
-
-      function updateGraph() {
-        const linkSel = linkGroup.selectAll(".link").data(graphLinks, d => `${d.source.id}->${d.target.id}`);
-        linkSel.exit().remove();
-        const linkEnter = linkSel.enter().append("path")
-          .attr("class", "link").attr("marker-end", "url(#arrow)")
-          .on("mouseover", (event, d) => {
-            if (!pinnedLink && !pinnedNode) {
-              highlightLinkEl(event.currentTarget, true);
-              showLinkTooltip(event, d);
-            }
-          })
-          .on("mousemove", (event) => {
-            if (!pinnedLink && !pinnedNode) updateLinkTooltipPosition(event);
-          })
-          .on("mouseout", (event) => {
-            if (!pinnedLink && !pinnedNode) {
-              highlightLinkEl(event.currentTarget, false);
-              hideLinkTooltip();
-            }
-          })
-          .on("click", (event, d) => {
-            event.stopPropagation();
-            pinnedNode = null; hideNodeTooltip();
-            if (pinnedLink && pinnedLink.__el) highlightLinkEl(pinnedLink.__el, false);
-            if (pinnedLink === d) { pinnedLink = null; hideLinkTooltip(); }
-            else {
-              pinnedLink = d; pinnedLink.__el = event.currentTarget;
-              highlightLinkEl(event.currentTarget, true);
-              showLinkTooltip(event, d);
-            }
-          });
-
-        linkSelMerged = linkEnter.merge(linkSel)
-          .attr("stroke-width", d => {
-            const n = getFieldsBetween(d.source.id, d.target.id).length;
-            return Math.min(6, 2 + Math.log2(1 + n));
-          });
-
-        const nodeSel = nodeGroup.selectAll(".node").data(graphNodes, d => d.id);
-        nodeSel.exit().remove();
-        const nodeEnter = nodeSel.enter().append("circle")
-          .attr("class", "node").attr("r", 0).style("fill", getStableColor)
-          .on("mouseover", (event, d) => { if (!pinnedLink && !pinnedNode) showNodeTooltip(event, d); })
-          .on("mousemove", (event) => { if (!pinnedLink && !pinnedNode) updateNodeTooltipPosition(event); })
-          .on("mouseout", () => { if (!pinnedLink && !pinnedNode) hideNodeTooltip(); })
-          .on("click", (event, d) => {
-            event.stopPropagation();
-            expandNeighbors(d.id);
-
-            if (pinnedLink) {
-              highlightLinkEl(pinnedLink.__el, false);
-              pinnedLink = null;
-              hideLinkTooltip();
-            }
-
-            if (pinnedNode === d) {
-              pinnedNode = null;
-              hideNodeTooltip();
-              d3.select(event.currentTarget).classed('selected', false);
-            } else {
-              pinnedNode = d;
-              showNodeTooltip(event, d);
-              d3.selectAll('.node').classed('selected', false);
-              d3.select(event.currentTarget).classed('selected', true);
-            }
-          })
-          .call(dragHandler);
-
-        nodeSelMerged = nodeEnter.merge(nodeSel);
-        nodeEnter.transition().duration(200).attr("r", 15);
-
-        const labelSel = labelGroup.selectAll("text").data(graphNodes, d => d.id);
-        labelSel.exit().remove();
-        const labelEnter = labelSel.enter().append("text").attr("class", "label").text(d => d.id).attr("dy", -20).attr("text-anchor", "middle");
-        labelSelMerged = labelEnter.merge(labelSel);
-
-        simulation.nodes(graphNodes).on("tick", ticked);
-        simulation.force("link").links(graphLinks);
-        simulation.alpha(1).restart();
-      }
-
-      function ticked() {
-        linkSelMerged.attr("d", d => `M${d.source.x},${d.source.y}L${d.target.x},${d.target.y}`);
-        nodeSelMerged.attr("cx", d => d.x).attr("cy", d => d.y);
-        labelSelMerged.attr("x", d => d.x).attr("y", d => d.y);
-      }
-
-      const __colorMap = new Map(); let __colorIdx = 0;
-      function getStableColor(d, i) {
-        const key = d?.id ?? `idx-${i}`;
-        if (__colorMap.has(key)) return __colorMap.get(key);
-        const k = __colorIdx++, hue = (k * 137.508) % 360;
-        const color = `hsl(${hue}, 85%, 52%)`;
-        __colorMap.set(key, color);
-        return color;
-      }
-
-      window.plotPathOnChart = function (idx) {
-        const pathArray = foundPaths[idx]; if (!pathArray) return;
-        for (const nodeId of pathArray) {
-          if (!graphNodes.some(n => n.id === nodeId)) { graphNodes.push({ id: nodeId }); }
-        }
-        syncAllLinksBetweenExistingNodes(); updateGraph();
-        pathMessage.textContent = "Path plotted successfully."; show(pathMessage); setTimeout(() => hide(pathMessage), 3000);
-      };
-
-      function expandNeighbors(nodeId) { syncAllLinksBetweenExistingNodes(); updateGraph(); }
-      function showBusinessObject(bo) { graphNodes = [{ id: bo }]; graphLinks = []; expandNeighbors(bo); }
-
-      function syncAllLinksBetweenExistingNodes() {
-        const nodeById = new Map(graphNodes.map(n => [n.id, n]));
-        const keyOf = l => {
-          const s = (typeof l.source === "string") ? l.source : l.source.id;
-          const t = (typeof l.target === "string") ? l.target : l.target.id;
-          return `${s}->${t}`;
-        };
-        const existing = new Set(graphLinks.map(keyOf));
-
-        const newLinks = [];
-        for (const { id: sourceId } of graphNodes) {
-          const neighbors = adjacencyList[sourceId] || [];
-          for (const { target: targetId } of neighbors) {
-            if (!nodeById.has(targetId)) continue;
-            const k = `${sourceId}->${targetId}`;
-            if (!existing.has(k)) {
-              newLinks.push({ source: nodeById.get(sourceId), target: nodeById.get(targetId) });
-              existing.add(k);
-            }
-          }
-        }
-        graphLinks = graphLinks.concat(newLinks);
-      }
-
-      const linkTooltip = d3.select("#link-tooltip");
-      function showLinkTooltip(event, linkData) { linkTooltip.style("display", "block"); updateLinkTooltipContent(linkData); updateLinkTooltipPosition(event); }
-      function updateLinkTooltipContent(linkData) {
-        const s = linkData.source.id, t = linkData.target.id;
-        const forwardFields = getFieldsBetween(s, t);
-        const reverseFields = getFieldsBetween(t, s);
-        let html = `<span class="me-auto fs-6">fields between <strong>${s}</strong> and <strong>${t}</strong></span>`;
-        if (forwardFields.length) {
-          html += `<div class="accordion mt-2" id="acc-fwd">
-        <div class="accordion-item">
-          <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c-fwd">
-            <span class="text-start pe-2 fs-6"><strong>fields connecting</strong> ${s} <strong>to</strong> ${t}</span>
-          </button></h2>
-          <div id="c-fwd" class="accordion-collapse collapse" data-bs-parent="#acc-fwd">
-            <div class="accordion-body">${forwardFields.map(f => `<div class="fs-6 py-1">${f}</div>`).join("")}</div>
-          </div>
-        </div>
-      </div>`;
-        }
-        if (reverseFields.length) {
-          html += `<div class="accordion mt-2" id="acc-rev">
-        <div class="accordion-item">
-          <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c-rev">
-            <span class="text-start pe-2 fs-6"><strong>fields connecting</strong> ${t} <strong>to</strong> ${s}</span>
-          </button></h2>
-          <div id="c-rev" class="accordion-collapse collapse" data-bs-parent="#acc-rev">
-            <div class="accordion-body">${reverseFields.map(f => `<div class="fs-6 py-1">${f}</div>`).join("")}</div>
-          </div>
-        </div>
-      </div>`;
-        }
-        linkTooltip.html(html);
-      }
-
-      function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
-      function placeElInViewport(el, x, y) {
-        const rect = el.getBoundingClientRect();
-        const vw = window.innerWidth, vh = window.innerHeight;
-        const left = clamp(x, 8, vw - rect.width - 8);
-        const top = clamp(y, 8, vh - rect.height - 8);
-        el.style.left = `${left}px`;
-        el.style.top = `${top}px`;
-      }
-
-      function updateLinkTooltipPosition(event) { placeElInViewport(linkTooltip.node(), event.pageX + 10, event.pageY + 10); }
-      function hideLinkTooltip() { linkTooltip.style("display", "none"); }
-
-      const nodeTooltip = d3.select("#node-tooltip");
-      function showNodeTooltip(event, nodeData) { nodeTooltip.style("display", "block"); updateNodeTooltipContent(nodeData); updateNodeTooltipPosition(event); }
-      function updateNodeTooltipContent(nodeData) {
-        const nodeId = nodeData.id;
-        const forward = adjacencyList[nodeId] ? Array.from(new Set(adjacencyList[nodeId].map(d => d.target))).sort(collator.compare) : [];
-        const incoming = incomingMap.has(nodeId) ? Array.from(incomingMap.get(nodeId)).filter(s => s !== nodeId).sort(collator.compare) : [];
-        const genList = (items) => !items.length ? '' : items.map(itemId => {
-          const present = graphNodes.some(n => n.id === itemId);
-          const cls = present ? 'btn-outline-danger' : 'btn-outline-success';
-          const icon = present ? 'bi-dash-circle' : 'bi-plus-circle';
-          const act = present ? `removeNode('${itemId}')` : `addNode('${itemId}')`;
-          const label = present ? 'Remove' : 'Add';
-          const tofrom = present ? 'from' : 'to';
-          return `<div class="d-flex align-items-center mb-1">
-        <span class="me-auto pe-2 fs-6">${itemId}</span>
-        <button class="btn ${cls} btn-sm me-1" onclick="${act}" title="${label} object ${tofrom} the graph"><i class="bi ${icon}"></i></button>
-      </div>`;
-        }).join("");
-
-        let html = `
-    <div class="d-flex align-items-center mb-1">
-      <span class="me-auto pe-2 fs-6">business object <strong>${nodeId}</strong></span>
-      <button class="btn btn-outline-danger btn-sm" onclick="removeNode('${nodeId}')" title="Remove object from the graph"><i class="bi bi-dash-circle"></i></button>
-    </div>`;
-
-        if (forward.length) {
-          const safeId = nodeId.replace(/[^a-zA-Z0-9]/g, '');
-          html += `<div class="accordion mt-2" id="acc-from-${safeId}">
-        <div class="accordion-item">
-          <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c-from-${safeId}">
-            <span class="text-start pe-2 fs-6"><strong>links from</strong> ${nodeId} <strong>to</strong></span>
-          </button></h2>
-          <div id="c-from-${safeId}" class="accordion-collapse collapse" data-bs-parent="#acc-from-${safeId}">
-            <div class="accordion-body">${genList(forward)}</div>
-          </div>
-        </div>
-      </div>`;
-        }
-        if (incoming.length) {
-          const safeId = nodeId.replace(/[^a-zA-Z0-9]/g, '');
-          html += `<div class="accordion mt-2" id="acc-to-${safeId}">
-        <div class="accordion-item">
-          <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c-to-${safeId}">
-            <span class="text-start pe-2 fs-6"><strong>links to</strong> ${nodeId} <strong>from</strong></span>
-          </button></h2>
-          <div id="c-to-${safeId}" class="accordion-collapse collapse" data-bs-parent="#acc-to-${safeId}">
-            <div class="accordion-body">${genList(incoming)}</div>
-          </div>
-        </div>
-      </div>`;
-        }
-        nodeTooltip.html(html);
-      }
-      window.addNode = function (nodeId) { if (!graphNodes.some(n => n.id === nodeId)) { graphNodes.push({ id: nodeId }); expandNeighbors(nodeId); updateNodeTooltipContent({ id: nodeId }); } };
-      window.removeNode = function (nodeId) { graphNodes = graphNodes.filter(n => n.id !== nodeId); graphLinks = graphLinks.filter(l => l.source.id !== nodeId && l.target.id !== nodeId); syncAllLinksBetweenExistingNodes(); updateGraph(); updateNodeTooltipContent({ id: nodeId }); };
-      function updateNodeTooltipPosition(event) { placeElInViewport(nodeTooltip.node(), event.pageX + 10, event.pageY + 10); }
-      function hideNodeTooltip() { nodeTooltip.style("display", "none"); d3.selectAll(".node").classed("selected", false); }
-
-      document.addEventListener("click", (e) => {
-        const clickedLink = e.target.closest(".link");
-        const inLinkTooltip = e.target.closest("#link-tooltip");
-        const inNodeTooltip = e.target.closest("#node-tooltip");
-        const clickedNode = e.target.closest(".node");
-        if (!clickedLink && !inLinkTooltip && !clickedNode && !inNodeTooltip) {
-          if (pinnedLink && pinnedLink.__el) highlightLinkEl(pinnedLink.__el, false);
-          pinnedLink = null; pinnedNode = null; hideLinkTooltip(); hideNodeTooltip();
-        }
-      }, { passive: true });
-
-      function makeTooltipDraggable(id) {
-        const el = document.getElementById(id);
-        let dx = 0, dy = 0, drag = false;
-        el.addEventListener("mousedown", (ev) => {
-          drag = true;
-          const r = el.getBoundingClientRect();
-          dx = ev.clientX - r.left; dy = ev.clientY - r.top;
-          el.style.cursor = "grabbing";
-          ev.preventDefault();
-        });
-        document.addEventListener("mousemove", (ev) => {
-          if (!drag) return;
-          const r = el.getBoundingClientRect();
-          const targetLeft = ev.clientX - dx;
-          const targetTop = ev.clientY - dy;
-          const left = Math.max(8, Math.min(targetLeft, window.innerWidth - r.width - 8));
-          const top = Math.max(8, Math.min(targetTop, window.innerHeight - r.height - 8));
-          el.style.left = `${left}px`;
-          el.style.top = `${top}px`;
-        });
-        document.addEventListener("mouseup", () => { drag = false; el.style.cursor = "grab"; });
-        el.style.cursor = "grab";
-      }
-      makeTooltipDraggable("link-tooltip");
-      makeTooltipDraggable("node-tooltip");
-
-      document.getElementById("mapBtn").addEventListener("click", () => new bootstrap.Modal(document.getElementById('mapModal')).show());
-      const mapSearchBtn = document.getElementById("mapSearchBtn");
-      const mapSearchResults = document.getElementById("mapSearchResults");
-
-      const PATH_PAGE_SIZE = 100;
-      let pathPager = { items: [], page: 1, pageSize: PATH_PAGE_SIZE };
-
-      function initAndRenderPathPager(items) {
-        pathPager = { items, page: 1, pageSize: PATH_PAGE_SIZE };
-        renderPathsPage();
-      }
-
-      function renderPathsPage() {
-        const total = pathPager.items.length;
-        if (!total) {
-          mapSearchResults.innerHTML = `<div class="alert alert-info">No paths found.</div>`;
-          return;
-        }
-        const pages = Math.max(1, Math.ceil(total / pathPager.pageSize));
-        if (pathPager.page > pages) pathPager.page = pages;
-        const start = (pathPager.page - 1) * pathPager.pageSize;
-        const end = Math.min(start + pathPager.pageSize, total);
-        const slice = pathPager.items.slice(start, end);
-
-        const rows = slice.map((p, idxInPage) => {
-          const idx = start + idxInPage + 1;
-          const actualIdx = foundPaths.findIndex(fp =>
-            fp.length === p.length && fp.every((val, i) => val === p[i])
-          );
-
-          return `
-          <tr>
-            <td style="vertical-align:middle; width:3.5rem;"><span>${idx}</span></td>
-            <td style="vertical-align:middle;">${p.join(" &rarr; ")}</td>
-            <td style="vertical-align:middle;" class="text-end">
-              <div class="btn-group justify-content-end w-100" role="group">
-                <button class="btn btn-sm btn-outline-primary me-2" onclick="plotPathOnChart(${actualIdx})">Plot Path</button>
-                <button class="btn btn-sm btn-outline-primary" onclick="viewAllFieldCombinations(${actualIdx})">Field Paths</button>
-              </div>
-            </td>
-          </tr>`;
-        }).join("");
-
-        const pager = `
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <div class="small text-muted">Showing <strong>${start + 1}</strong>–<strong>${end}</strong> of <strong>${total}</strong> object paths</div>
-          <div class="btn-group" role="group" aria-label="Pagination">
-            <button class="btn btn-outline-secondary btn-sm" ${pathPager.page <= 1 ? 'disabled' : ''} onclick="window.__pathPrev()">Prev</button>
-            <span class="btn btn-outline-secondary btn-sm disabled">Page ${pathPager.page} / ${pages}</span>
-            <button class="btn btn-outline-secondary btn-sm" ${pathPager.page >= pages ? 'disabled' : ''} onclick="window.__pathNext()">Next</button>
-          </div>
-        </div>`;
-
-        mapSearchResults.innerHTML = pager + `<table class="table table-bordered table-sm"><tbody>${rows}</tbody></table>` + pager;
-      }
-      window.__pathPrev = () => { if (pathPager.page > 1) { pathPager.page--; renderPathsPage(); } };
-      window.__pathNext = () => {
-        const pages = Math.max(1, Math.ceil(pathPager.items.length / pathPager.pageSize));
-        if (pathPager.page < pages) { pathPager.page++; renderPathsPage(); }
-      };
-
-      mapSearchBtn.addEventListener("click", async () => {
-        mapSearchResults.innerHTML = "";
-        const startBO = document.getElementById("startBO").value.trim();
-        const endBO = document.getElementById("endBO").value.trim();
-        const depth = parseInt(document.getElementById("depthLevel").value, 10);
-
-        if (!startBO || !endBO || Number.isNaN(depth)) { mapSearchResults.innerHTML = `<div class="alert alert-warning">Please fill out all fields.</div>`; return; }
-        if (startBO === endBO) { mapSearchResults.innerHTML = `<div class="alert alert-warning">Source and Target can't be the same.</div>`; return; }
-
-        await withLoading("Finding paths..", () => {
-          const paths = findAllPathsDFS(startBO, endBO, depth);
-          foundPaths = paths;
-
-          const sorted = paths.slice().sort((a, b) => (a.length - b.length) || collator.compare(a.join(" → "), b.join(" → ")));
-          initAndRenderPathPager(sorted);
-        });
-      });
-
-      const COMBO_PAGE_SIZE = 100;
-      let combosPager = { items: [], page: 1, pageSize: COMBO_PAGE_SIZE };
-
-      function renderCombosPage() {
-        const container = document.getElementById("allFieldCombosContainer");
-        const total = combosPager.items.length;
-        if (!total) { container.innerHTML = `<div class="alert alert-info">No field paths found.</div>`; return; }
-
-        const pages = Math.max(1, Math.ceil(total / combosPager.pageSize));
-        if (combosPager.page > pages) combosPager.page = pages;
-        const start = (combosPager.page - 1) * combosPager.pageSize;
-        const end = Math.min(start + combosPager.pageSize, total);
-        const slice = combosPager.items.slice(start, end);
-
-        let html = `<div class="d-flex justify-content-between align-items-center mb-2">
-      <div class="small text-muted">Showing <strong>${start + 1}</strong>–<strong>${end}</strong> of <strong>${total}</strong> field paths</div>
-      <div class="btn-group" role="group" aria-label="Pagination">
-        <button class="btn btn-outline-secondary btn-sm" ${combosPager.page <= 1 ? 'disabled' : ''} onclick="window.__comboPrev()">Prev</button>
-        <span class="btn btn-outline-secondary btn-sm disabled">Page ${combosPager.page} / ${pages}</span>
-        <button class="btn btn-outline-secondary btn-sm" ${combosPager.page >= pages ? 'disabled' : ''} onclick="window.__comboNext()">Next</button>
-      </div>
-    </div>`;
-
-        html += `<table class="table table-bordered table-sm"><tbody>`;
-        for (let i = 0; i < slice.length; i++) {
-          const arr = slice[i];
-          const display = arr.map((item, j) => j % 2 === 1 ? `<strong>${item}</strong>` : item).join(" &rarr; ");
-          const rawPath = arr.join(" &rarr; ");
-          const idx = start + i + 1;
-          html += `<tr>
-        <td style="vertical-align:middle; width:3.5rem;"><span>${idx}</span></td>
-        <td>${display}</td>
-        <td class="text-end">
-          <div class="btn-group" role="group">
-            <button class="btn btn-sm btn-outline-primary" data-path="${encodeURIComponent(rawPath)}" onclick="viewPathDetailsButtonClick(this)">Calculated Fields</button>
-          </div>
-        </td>
-      </tr>`;
-        }
-        html += `</tbody></table>`;
-
-        container.innerHTML = html;
-      }
-      window.__comboPrev = () => { if (combosPager.page > 1) { combosPager.page--; renderCombosPage(); } };
-      window.__comboNext = () => {
-        const pages = Math.max(1, Math.ceil(combosPager.items.length / combosPager.pageSize));
-        if (combosPager.page < pages) { combosPager.page++; renderCombosPage(); }
-      };
-
-      window.viewAllFieldCombinations = async function (idx) {
-        const boPath = foundPaths[idx]; if (!boPath) return;
-        await withLoading("Expanding field paths..", () => {
-          const uniq = new Set();
-          const combos = expandFieldsForBoPath(boPath).filter(arr => {
-            const s = arr.join(" &rarr; "); if (uniq.has(s)) return false; uniq.add(s); return true;
-          }).sort((a, b) => collator.compare(a.join(" → "), b.join(" → ")));
-          combosPager = { items: combos, page: 1, pageSize: COMBO_PAGE_SIZE };
-          renderCombosPage();
-        });
-        new bootstrap.Modal(document.getElementById("allFieldCombinationsModal")).show();
-      };
-      window.viewPathDetailsButtonClick = (btn) => viewPathDetails(decodeURIComponent(btn.dataset.path));
-
-      document.querySelectorAll('input[name="calcFieldsRadio"]').forEach(rb => {
-        rb.addEventListener('change', (e) => {
-          const v = e.target.value;
-          document.getElementById("lrvesiDiv").style.display = (v === "LRV + ESI") ? "block" : "none";
-          document.getElementById("ariDiv").style.display = (v === "ARI") ? "block" : "none";
-        });
-      });
-
-      function viewPathDetails(pathString) {
-        const pathArray = pathString.split(" &rarr; ");
-
-        function lrvesiCalcFields() {
-          let html = "";
-          if (pathArray.length > 1) {
-            html = "<table class='table table-hover table-sm table-borderless small'><tr><td colspan='2'><b>Start</b></td></tr>";
-            let currentField = pathArray[1]; let returnField;
-            for (let i = 0; i < (pathArray.length - 1) / 2; i++) {
-              returnField = pathArray[(i * 2) + 3];
-              if (returnField === undefined) { returnField = `<i>{Name of your Return Field from '${pathArray[(i * 2) + 2]}' BO}</i>`; }
-              if (currentField.indexOf('(Multi-instance)') > 0) {
-                html += `<tr><td colspan='2'><hr></td></tr>
-              <tr><td><b>Full Name</b></td><td>CF_ESI ${currentField.replace('CF_LRV ', '')}</td></tr>
-              <tr><td><b>Business Object</b></td><td>${pathArray[0]}</td></tr>
-              <tr><td><b>Function</b></td><td>Extract Single Instance</td></tr>
-              <tr><td><b>Source Field</b></td><td>${currentField}</td></tr>
-              <tr><td><b>Related Business Object</b></td><td>${pathArray[(i * 2) + 2]}</td></tr>
-              <tr><td><b>Condition</b></td><td><i>Use an existing condition or create a condition on '${pathArray[(i * 2) + 2]}' BO</i></td></tr>
-              <tr><td><b>Sort Field, Sort Direction</b></td><td><i>Enter Sort Field, Sort Direction</i></td></tr>
-              <tr><td><b>Instance to be Returned</b></td><td><i>Select First occurrence/Last occurrence/Specific occurrence</i></td></tr>`;
-                currentField = "CF_ESI " + currentField.replace('CF_LRV ', '');
-              }
-              html += `<tr><td colspan='2'><hr></td></tr>
-            <tr><td><b>Full Name</b></td><td>CF_LRV ${returnField}</td></tr>
-            <tr><td><b>Business Object</b></td><td>${pathArray[0]}</td></tr>
-            <tr><td><b>Function</b></td><td>Lookup Related Value</td></tr>
-            <tr><td><b>Lookup Field</b></td><td>${currentField}</td></tr>
-            <tr><td><b>Related Business Object</b></td><td>${pathArray[(i * 2) + 2]}</td></tr>
-            <tr><td><b>Return Value</b></td><td>${returnField}</td></tr>`;
-              currentField = "CF_LRV " + returnField;
-            }
-            html += "<tr><td colspan='2'><hr></td></tr><tr><td colspan='2'><b>End</b></td></tr></table>";
-            html = html.replace(/\(Multi-instance\)|\(Single instance\)|\(Self referencing instance\)/g, '');
-            document.getElementById("lrvesiDiv").innerHTML = html;
-          }
-        }
-
-        function ariCalcFields() {
-          let html = "";
-          if (pathArray.length > 1) {
-            html = "<table class='table table-hover table-sm table-borderless small'><tr><td colspan='2'><b>Start</b></td></tr>";
-            let currentField = pathArray[1]; let returnField;
-            for (let i = 0; i < (pathArray.length - 1) / 2; i++) {
-              returnField = pathArray[(i * 2) + 3];
-              if (returnField === undefined) { returnField = `<i>{Name of your Return Field from '${pathArray[(i * 2) + 2]}' BO}</i>`; }
-              html += `<tr><td colspan='2'><hr></td></tr>
-            <tr><td><b>Full Name</b></td><td>CF_ARI ${returnField}</td></tr>
-            <tr><td><b>Business Object</b></td><td>${pathArray[0]}</td></tr>
-            <tr><td><b>Function</b></td><td>Aggregate Related Instances</td></tr>
-            <tr><td><b>Source Field</b></td><td>${currentField}</td></tr>
-            <tr><td><b>Related Business Object</b></td><td>${pathArray[(i * 2) + 2]}</td></tr>
-            <tr><td><b>Condition</b></td><td><i>Use an existing condition or create a condition on '${pathArray[(i * 2) + 2]}' BO</i></td></tr>
-            <tr><td><b>Fields To Aggregate</b></td><td>${returnField}</td></tr>`;
-              currentField = "CF_ARI " + returnField;
-            }
-            html += "<tr><td colspan='2'><hr></td></tr><tr><td colspan='2'><b>End</b></td></tr></table>";
-            html = html.replace(/\(Multi-instance\)|\(Single instance\)|\(Self referencing instance\)/g, '');
-            document.getElementById("ariDiv").innerHTML = html;
-          }
-        }
-
-        lrvesiCalcFields(); ariCalcFields();
-        new bootstrap.Modal(document.getElementById("pathDetailModal")).show();
-      }
-
-      const searchInput = document.getElementById('search');
-      const suggestions = document.getElementById('suggestions');
-      const searchIcon = document.getElementById('search-icon');
-
-      searchInput.addEventListener('focus', () => { searchIcon.style.display = 'none'; searchInput.style.borderRadius = '4px'; }, { passive: true });
-      searchInput.addEventListener('blur', () => { searchIcon.style.display = 'inline-block'; searchInput.style.borderTopLeftRadius = '0'; searchInput.style.borderBottomLeftRadius = '0'; }, { passive: true });
-      document.addEventListener('click', (e) => { if (!searchInput.contains(e.target) && !suggestions.contains(e.target)) suggestions.style.display = 'none'; }, { passive: true });
-
-      function locateNode(nodeId) {
-        const node = graphNodes.find(n => n.id === nodeId); if (!node) return;
-        const { width: W, height: H } = svg.node().getBoundingClientRect();
-        const t = d3.zoomIdentity.translate(W / 2 - node.x, H / 2 - node.y).scale(1.0);
-        svg.transition().duration(550).call(zoomHandler.transform, t);
-        d3.selectAll('.node').filter(d => d.id === nodeId)
-          .transition().duration(200).style('stroke', 'black').style('stroke-width', 3)
-          .transition().delay(1000).duration(300).style('stroke', '#fff').style('stroke-width', 1.5);
-      }
-
-      let debounce; let activeIndex = -1;
-      searchInput.addEventListener('input', () => {
-        clearTimeout(debounce);
-        debounce = setTimeout(() => {
-          const q = searchInput.value.toLowerCase().trim();
-          if (!q) { suggestions.style.display = "none"; activeIndex = -1; return; }
-
-          const matched = allBusinessObjects
-            .filter(obj => obj.toLowerCase().includes(q))
-            .map(name => ({ name, score: scoreForQuery(name, q), rels: getRelCount(name) }))
-            .sort((a, b) => (a.score - b.score) || (b.rels - a.rels) || collator.compare(a.name, b.name));
-
-          if (!matched.length) { suggestions.style.display = "none"; activeIndex = -1; return; }
-
-          suggestions.innerHTML = '';
-          matched.forEach((m, idx) => {
-            const bo = m.name;
-            const div = document.createElement('div');
-            div.className = 'item list-group-item d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25';
-            div.setAttribute("role", "option");
-            if (idx === 0) div.classList.add('active');
-
-            const toggleItem = () => {
-              if (!graphNodes.some(n => n.id === bo)) { graphNodes.push({ id: bo }); expandNeighbors(bo); }
-              else {
-                graphNodes = graphNodes.filter(n => n.id !== bo);
-                graphLinks = graphLinks.filter(l => l.source.id !== bo && l.target.id !== bo);
-                syncAllLinksBetweenExistingNodes(); updateGraph();
-              }
-              suggestions.style.display = 'none';
-            };
-
-            div.addEventListener('click', (e) => { e.stopPropagation(); toggleItem(); });
-
-            const textSpan = document.createElement('span');
-            textSpan.textContent = bo;
-            textSpan.title = bo;
-            textSpan.style.flex = '1 1 auto';
-            textSpan.style.whiteSpace = 'nowrap';
-            textSpan.style.overflow = 'hidden';
-            textSpan.style.textOverflow = 'ellipsis';
-            div.appendChild(textSpan);
-
-            const group = document.createElement('div'); group.className = 'btn-group search-suggestions-button justify-content-end';
-            const addBtn = document.createElement('button'); addBtn.textContent = 'Add'; addBtn.className = 'btn btn-outline-success btn-sm me-2 w-100';
-            addBtn.disabled = graphNodes.some(n => n.id === bo);
-            addBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!graphNodes.some(n => n.id === bo)) { graphNodes.push({ id: bo }); expandNeighbors(bo); } suggestions.style.display = 'none'; });
-
-            const removeBtn = document.createElement('button'); removeBtn.textContent = 'Remove'; removeBtn.className = 'btn btn-outline-danger btn-sm me-2 w-100';
-            removeBtn.disabled = !graphNodes.some(n => n.id === bo);
-            removeBtn.addEventListener('click', (e) => { e.stopPropagation(); graphNodes = graphNodes.filter(n => n.id !== bo); graphLinks = graphLinks.filter(l => l.source.id !== bo && l.target.id !== bo); syncAllLinksBetweenExistingNodes(); updateGraph(); suggestions.style.display = 'none'; });
-
-            const locateBtn = document.createElement('button'); locateBtn.textContent = 'Locate'; locateBtn.className = 'btn btn-outline-primary btn-sm me-2 w-100';
-            locateBtn.disabled = !graphNodes.some(n => n.id === bo);
-            locateBtn.addEventListener('click', (e) => { e.stopPropagation(); locateNode(bo); suggestions.style.display = 'none'; });
-
-            group.appendChild(addBtn); group.appendChild(removeBtn); group.appendChild(locateBtn);
-            div.appendChild(group);
-            suggestions.appendChild(div);
-          });
-
-          suggestions.style.display = 'block';
-          activeIndex = 0;
-        }, 200);
-      });
-
-      searchInput.addEventListener('keydown', (e) => {
-        if (suggestions.style.display !== 'block') return;
-        const items = Array.from(suggestions.querySelectorAll('.item'));
-        if (!items.length) return;
-        if (e.key === 'ArrowDown') { items[activeIndex]?.classList.remove('active'); activeIndex = (activeIndex + 1) % items.length; items[activeIndex].classList.add('active'); e.preventDefault(); }
-        else if (e.key === 'ArrowUp') { items[activeIndex]?.classList.remove('active'); activeIndex = (activeIndex - 1 + items.length) % items.length; items[activeIndex].classList.add('active'); e.preventDefault(); }
-        else if (e.key === 'Enter') { items[activeIndex]?.click(); e.preventDefault(); }
-      });
-
-      searchInput.addEventListener('click', () => {
-        if (searchInput.value.trim()) {
-          const evt = new Event('input', { bubbles: true });
-          searchInput.dispatchEvent(evt);
-        }
-      }, { passive: true });
-
-      ["startBO", "endBO"].forEach(id => {
-        const input = document.getElementById(id);
-        input.addEventListener('input', () => reorderDatalist(input.value));
-        input.addEventListener('focus', () => reorderDatalist(input.value));
-      });
-
-      document.getElementById("fitBtn").addEventListener("click", fitToView);
-      document.getElementById("resetBtn").addEventListener("click", () => svg.transition().duration(350).call(zoomHandler.transform, d3.zoomIdentity));
-      function fitToView() {
-        if (!graphNodes.length) return;
-        const xs = graphNodes.map(n => n.x), ys = graphNodes.map(n => n.y);
-        const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-        const padding = 80;
-        const spanX = Math.max(1, maxX - minX + padding);
-        const spanY = Math.max(1, maxY - minY + padding);
-        const { width: W, height: H } = svg.node().getBoundingClientRect();
-        const scale = Math.max(0.1, Math.min(4, 0.9 * Math.min(W / spanX, H / spanY)));
-        const tx = (W - scale * (minX + maxX)) / 2, ty = (H - scale * (minY + maxY)) / 2;
-        svg.transition().duration(550).call(zoomHandler.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
-      }
-
-    }); 
-  </script>
+</header>
+<div id="chart"></div>
+<div id="nograph" hidden>The graph is empty. Use the search above to add a business object.</div>
+<div class="dock"><button id="bFit" class="ib" title="Fit graph to screen" aria-label="Fit graph to screen"><svg class="i" aria-hidden="true"><use href="#i-fit"/></svg></button><button id="bIn" class="ib" title="Zoom in" aria-label="Zoom in"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button><button id="bOut" class="ib" title="Zoom out" aria-label="Zoom out"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button><i class="vr"></i><button id="bClear" class="ib" title="Clear graph" aria-label="Clear graph"><svg class="i" aria-hidden="true"><use href="#i-clear"/></svg></button><div id="stat" role="status"></div></div>
+<aside id="panel" aria-label="Details"></aside>
+<div id="empty" hidden><div class="hero">
+  <svg class="art" width="64" height="64" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5 14 8 5 1.7z" fill="none" stroke="#7d7d7d" stroke-width=".8"/><circle cx="2.5" cy="13.5" r="2.5" fill="#f46332"/><circle cx="5" cy="1.7" r="1.7" fill="#ff6b6b"/><circle cx="14" cy="8" r="2" fill="#ffc800"/></svg>
+  <h1>Drop in report extracts to see how objects connect</h1>
+  <button class="pri" id="bPick">Choose JSON files</button>
+  <p class="sub"><span>Don't have them yet? <a id="setup" href="https://github.com/sy276/pathfinder?tab=readme-ov-file#%EF%B8%8F-setup" target="_blank" rel="noopener">See how to create the report extracts</a>.</span><span>Files are read and saved in your browser and never uploaded.</span></p>
+</div></div>
+<div id="drop" hidden><div>Drop JSON files to add them</div></div>
+<dialog id="rpt" aria-labelledby="rptT"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="tip" role="tooltip"></div>
+<div id="busy" aria-live="assertive"><div><i class="spin"></i><span class="bz"><span id="busyT">Working...</span><span class="bar" id="busyBar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" hidden><i id="busyB"></i></span></span><button id="bCancel" hidden>Cancel</button></div></div>
+<input type="file" id="file" accept=".json" multiple hidden>
+
+<script>
+addEventListener('DOMContentLoaded',()=>{
+"use strict";
+const $=s=>document.querySelector(s), P=$('#panel'), chart=$('#chart'), empty=$('#empty'), noGraph=$('#nograph'), stat=$('#stat'), bFit=$('#bFit'), bClear=$('#bClear'), bPaths=$('#bPaths'), fileIn=$('#file'), drop=$('#drop'), toastEl=$('#toast'), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cmp=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'}).compare, K=(b,r)=>b+'\u0001'+r;
+const S={edges:new Map(),out:new Map(),inn:new Map(),deg:new Map(),bos:[],sx:[],ix:new Map(),nodes:[],nm:new Map(),links:[],sel:null,hov:null,route:null,view:null,auto:true,peek:false,
+  res:null,pl:[],page:0,pq:'',fp:null,fc:null,cfl:[],cp:0,cq:'',combo:null,sc:{},ex:{},me:new Map(),cards:[],mode:'lrv',f:{s:'',t:'',d:3},files:[],seq:0,ready:false,wide:{i:false,p:true}};
+/* PS rows per page, SEED objects on first view, CAP paths before the early stop, KEEP most paths saved, FSYNC largest list filtered at once,
+   SLICE ms per filter slice, DEB filter debounce ms, LITE links above which graph fades are off */
+const PS=50,SEED=5,CAP=5000,KEEP=250000,FSYNC=10000,SLICE=12,DEB=200,LITE=80,pgOf=(n,len)=>Math.min(Math.max(0,Math.ceil(len/PS)-1),Math.max(0,+n||0));
+if(!window.d3){empty.hidden=false;$('#empty .hero').innerHTML='<h1>Could not load the graph library</h1><p>Pathfinder needs d3 from cdn.jsdelivr.net. Check your network or proxy settings, then reload this page.</p>';return}
+const grp=t=>t==='node'||t==='link'?'i':'p';try{Object.assign(S.wide,JSON.parse(localStorage.getItem('pf-wide')||'{}'))}catch{}
+
+/* ---------- helpers ---------- */
+let tt;const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),3400)};
+const nap=(ms=0)=>new Promise(r=>setTimeout(r,ms)), pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`, compact=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
+/* fn receives prog(fraction, message) for the progress bar */
+const busyEl=$('#busy'),busyT=$('#busyT'),busyB=$('#busyB'),busyBar=$('#busyBar'),bCancel=$('#bCancel');
+async function busy(msg,fn,cx){busyT.textContent=msg;busyB.style.width='0';busyBar.hidden=true;bCancel.textContent='Cancel';bCancel.dataset.k='';bCancel.hidden=!cx;busyEl.style.display='grid';await nap(30);
+  const prog=(f,m)=>{if(m!=null&&busyT.textContent!==m)busyT.textContent=m;if(f!=null){const n=Math.round(Math.min(1,Math.max(0,f))*100);busyBar.hidden=false;busyBar.setAttribute('aria-valuenow',n);busyB.style.width=n+'%'}};
+  try{return await fn(prog)}finally{busyEl.style.display='none'}}
+const fl=(b,r)=>[...(S.edges.get(K(b,r))||[])].sort(cmp);
+const clean=f=>String(f).replace(/ \((Multi-instance|Single instance|Self[- ]referencing instance)\)$/i,''),MULTI=/\(Multi-instance\)$/;
+const inG=id=>S.nm.has(id);
+const ic=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+/* ---------- palette: farthest-point sampling in OKLab ---------- */
+const CAND=[];for(let h=0;h<360;h+=7.5)for(const[L,C]of[[.6,.17],[.72,.15],[.66,.2],[.78,.12]]){const r=h*Math.PI/180;CAND.push({L,C,h,lab:[L,C*Math.cos(r),C*Math.sin(r)]})}
+const mqDark=matchMedia('(prefers-color-scheme: dark)');
+const dark=()=>(document.documentElement.dataset.theme||(mqDark.matches?'dark':'light'))==='dark';
+const css=c=>`oklch(${(c.L+(dark()?.08:-.04)).toFixed(3)} ${c.C} ${c.h})`;
+function nextColor(){if(!S.nodes.length)return CAND[Math.floor(Math.random()*CAND.length)];
+  let best=CAND[0],bd=-1;for(const c of CAND){const a=c.lab;let m=1e9;for(const n of S.nodes){const u=n.col.lab,d=(.7*(a[0]-u[0]))**2+(a[1]-u[1])**2+(a[2]-u[2])**2;if(d<m)m=d}if(m>bd){bd=m;best=c}}return best}
+const dot=id=>{const n=S.nm.get(id);return n?`<i class="sw" style="background:${css(n.col)}"></i>`:'<i class="sw off"></i>'};
+
+/* ---------- data loading ---------- */
+const bag=(m,k)=>{let s=m.get(k);if(!s)m.set(k,s=new Set());return s};
+/* S.edges: field names per (object, related object) pair; S.out and S.inn index the same pairs */
+const pair=(B,R)=>{const k=K(B,R);let s=S.edges.get(k);if(!s){S.edges.set(k,s=new Set());bag(S.out,B).add(R);bag(S.inn,R).add(B)}return s};
+/* A file is its own record, so it can be removed alone: strs (distinct texts), tri (object, related object, field as indices into strs),
+   me (object, field pairs pointing back to the same object). Consecutive triples of one pair reuse the lookup. */
+const feed=f=>{const s=f.strs,t=f.tri;let pb=-1,pr=-1,fs;
+  for(let i=0;i<t.length;i+=3){if(t[i]!==pb||t[i+1]!==pr){pb=t[i];pr=t[i+1];fs=pair(s[pb],s[pr])}fs.add(s[t[i+2]])}
+  for(let i=0;i<(f.me?.length||0);i+=2)bag(S.me,s[f.me[i]]).add(s[f.me[i+1]])};
+const compose=()=>{S.edges.clear();S.out.clear();S.inn.clear();S.deg.clear();S.me.clear();S.files.forEach(feed)};
+const dropRes=()=>{endScan('pf');if(S.res)kill(S.res.sess);S.res=null;S.pl=[];S.pq='';S.page=0};
+const dropFP=()=>{endScan('cf');S.fp=S.fc=S.combo=null;S.cfl=[];S.cp=0;S.cq=''};/* field paths and their combinations */
+async function readText(f,prog){const rd=f.stream().getReader(),dec=new TextDecoder(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(dec.decode(value,{stream:true}));got+=value.length;prog(got/(f.size||1))}
+  parts.push(dec.decode());return parts.join('')}
+/* Bad: an unusable file, with a plain-words reason */
+class Bad extends Error{}
+const bad=m=>{throw new Bad(m)};
+const own=o=>o&&typeof o==='object'?Object.keys(o):[];
+const COL={B:'a business object (B)',R:'a related object (R)',F:'a field (F)'},lst=a=>a.length>1?`${a.slice(0,-1).join(', ')} and ${a.at(-1)}`:a[0]||'';
+/* Reads one extract: the record plus skipped-row counts; throws Bad when nothing is usable */
+async function ingest(txt,prog){
+  if(!/\S/.test(txt))bad('The file is empty.');
+  if(/^\s*</.test(txt.slice(0,64)))bad('This is a web page, not JSON. It is usually a sign-in page saved instead of the report. Download the extract again while signed in.');
+  let j;try{j=JSON.parse(txt)}catch(e){const m=String(e.message);
+    /* cut-off JSON; parsers word this error many ways */
+    bad(/end of (JSON|data)|unterminated|unexpected eof/i.test(m)||/^\s*[{[]/.test(txt.slice(0,64))&&!/[}\]]\s*$/.test(txt.slice(-64))?'The file looks cut off, so the export was probably interrupted. Download it again.':`The file is not valid JSON (${m.slice(0,100)}).`)}
+  const E=j?.Report_Entry;
+  if(!Array.isArray(E))bad(Array.isArray(j)?'The file is a bare list. Report extracts wrap their rows in a "Report_Entry" list.':j&&typeof j==='object'?`There is no "Report_Entry" list. Found: ${Object.keys(j).slice(0,6).join(', ')||'nothing'}.`:'The file does not hold a report extract.');
+  if(!E.length)bad('"Report_Entry" has no rows. Run the report again and check that it returns data.');
+  const ids=new Map(),strs=[],tri=[],seen=new Map(),miss={B:0,R:0,F:0},keys=new Set();let t=performance.now(),rows=0,skipped=0;const me=[],mine=new Set();prog(0);
+  const sid=s=>{let i=ids.get(s);if(i==null)ids.set(s,i=strs.push(s)-1);return i},
+    row=(B,R,F)=>{rows++;B=String(B||'').trim();R=String(R||'').trim();F=String(F||'').trim();
+      if(!B||!R||!F){skipped++;if(!B)miss.B++;if(!R)miss.R++;if(!F)miss.F++;return}
+      if(B===R){const b=sid(B),f=sid(F),k=b*67108864+f;if(!mine.has(k)){mine.add(k);me.push(b,f)}return}/* a field back to the same object: kept apart, not a link */
+      const b=sid(B),r=sid(R),f=sid(F),k=b*67108864+r;let s=seen.get(k);if(!s)seen.set(k,s=new Set());if(!s.has(f)){s.add(f);tri.push(b,r,f)}};
+  for(let i=0;i<E.length;i++){const e=E[i];
+    /* the column names of the first rows, for the "Found: ..." hint */
+    if(i<50&&keys.size<24){own(e).forEach(k=>keys.add(k));if(Array.isArray(e?.R_G))for(const g of e.R_G.slice(0,3))own(g).forEach(k=>keys.add(k))}
+    if(Array.isArray(e?.R_G))for(const g of e.R_G)row(e.B,g?.R,g?.F);else row(e?.B,e?.R,e?.F);
+    if(!(i&511)&&performance.now()-t>40){prog(i/E.length);await nap();t=performance.now()}}
+  if(!tri.length){
+    if(!rows)bad('No entry names a related object, so there is nothing to connect.');
+    if(!skipped)bad('Every row links an object to itself, so the file adds no links between objects.');
+    const all=rows===1?'the only row':'all rows';
+    bad(`No usable rows. ${['B','R','F'].filter(c=>miss[c]).map(c=>`Missing ${COL[c]} in ${miss[c]>=rows?all:`${miss[c].toLocaleString()} of ${rows.toLocaleString()} rows`}`).join('; ')}. Each row needs B (business object), R (related object) and F (field). Found: ${[...keys].slice(0,8).join(', ')||'nothing'}.`)}
+  return{rec:{strs,tri:Int32Array.from(tri),me:Int32Array.from(me),n:tri.length/3,p:seen.size},rows,skipped,miss}}
+const skipNote=r=>r.skipped?`${r.skipped.toLocaleString()} of ${r.rows.toLocaleString()} rows were skipped: ${lst(['B','R','F'].filter(c=>r.miss[c]).map(c=>`${r.miss[c].toLocaleString()} without ${COL[c]}`))}.`:'';
+let loading=true;/* true while the saved session restores */
+async function loadFiles(files){
+  const list=[...files];if(!list.length)return;if(loading)return toast('Still reading the previous files.');loading=true;
+  let res;
+  try{res=await busy('Reading files...',async prog=>{const out=[],got=new Map(),tot=list.reduce((a,f)=>a+f.size,0)||1;let done=0;
+    for(const[i,f]of list.entries()){
+      const w=f.size/tot,nm=list.length>1?`${f.name} (${i+1} of ${list.length})`:f.name,
+        say=(v,p)=>{const all=done+w*p;prog(all,`${v} ${nm} \u00b7 ${Math.round(all*100)}%`)};
+      try{
+        if(!/\.json$/i.test(f.name)&&!/json/i.test(f.type))bad('This is not a .json file. Pathfinder reads the JSON extracts from its reports.');
+        if(!f.size)bad('The file is empty.');
+        say('Reading',0);const txt=await readText(f,p=>say('Reading',p*.5));say('Parsing',.5);await nap(30);
+        const r=await ingest(txt,p=>say('Linking',.6+p*.4)),sk=skipNote(r);
+        got.set(f.name,{...r.rec,name:f.name,size:f.size,at:Date.now()});if(sk)out.push({name:f.name,k:'warn',msg:sk})}
+      catch(e){out.push({name:f.name,k:'bad',msg:e instanceof Bad?e.message:e instanceof RangeError?'The file is too large for the browser to open.':'The browser could not read this file.'})}
+      done+=w}
+    let rep=0,saved=true;
+    /* only files with usable rows reach the graph; with none, nothing changes */
+    if(got.size){prog(1,'Building the graph...');await nap(30);
+      const fresh=[...got.values()];rep=S.files.filter(f=>got.has(f.name)).length;
+      /* a same-named file replaces the earlier one */
+      if(rep)S.files=S.files.filter(f=>!got.has(f.name));
+      for(const r of fresh){r.seq=++S.seq;S.files.push(r)}
+      if(rep)compose();else fresh.forEach(feed);
+      rebuild(rep>0);syncFiles();
+      if(canKeep){prog(1,'Saving to this browser...');saved=await safe(db.many('files',fresh))}else saved=false}
+    return{out,n:got.size,list:list.length,rep,saved}})}finally{loading=false}
+  showLoad(res)}
+/* a clean load is a toast; any rejected file or skipped rows get a report that stays until closed */
+const rp=$('#rpt');
+function showLoad({out,n,list,rep,saved}){
+  const fail=out.filter(x=>x.k==='bad').length,totals=`${pl(S.bos.length,'business object')} and ${pl(S.edges.size,'link')} in total`,
+    notes=[rep?`${pl(rep,'file')} replaced ${rep===1?'an earlier copy':'earlier copies'}.`:'',n&&!saved?'This browser could not keep them, so they will not survive a refresh.':''].filter(Boolean);
+  if(!out.length)return toast([`Loaded ${pl(n,'file')}: ${totals}.`,...notes].join(' '));
+  rp.innerHTML=`<div class="rp"><h2 id="rptT">${!n?list>1?'None of these files can be used':'This file cannot be used':fail?`Loaded ${n} of ${list} files`:'Loaded, with some rows skipped'}</h2>
+    <p class="rl">${esc(!n?S.files.length?'Nothing was added. Your current files and graph are unchanged.':'Nothing was added, so there is no graph to show yet.':[`${pl(n,'file')} loaded: ${totals}.`,...notes].join(' '))}</p>
+    <ul>${out.map(x=>`<li>${ic('alert',x.k)}<div><b>${esc(x.name)}</b><p>${esc(x.msg)}</p></div></li>`).join('')}</ul>
+    <div class="rf">${fail?`<a href="${esc($('#setup').href)}" target="_blank" rel="noopener">How to create the report extracts</a>`:'<span></span>'}<span class="rb">${n?'':'<button data-r="close">Close</button>'}<button class="pri" data-r="${n?'close':'pick'}" autofocus>${n?'Close':'Choose other files'}</button></span></div></div>`;
+  if(!rp.open)rp.showModal()}
+/* CSR form (offsets + flat neighbour indices) for the path engine */
+const csr=m=>{const N=S.bos.length,off=new Int32Array(N+1);for(let i=0;i<N;i++)off[i+1]=off[i]+(m.get(S.bos[i])?.size||0);
+  const adj=new Int32Array(off[N]);for(let i=0;i<N;i++){let k=off[i];for(const x of m.get(S.bos[i])||[])adj[k++]=S.ix.get(x)}return[off,adj]};
+function rebuild(shrunk){
+  S.bos=[...new Set([...S.out.keys(),...S.inn.keys()])];
+  for(const b of S.bos){const o=S.out.get(b),i=S.inn.get(b);let n=(o?.size||0)+(i?.size||0);if(o&&i)for(const x of o)if(i.has(x))n--;S.deg.set(b,n)}
+  S.bos.sort((a,b)=>S.deg.get(b)-S.deg.get(a)||cmp(a,b));
+  S.ix=new Map(S.bos.map((b,i)=>[b,i]));
+  S.rk=new Int32Array(S.bos.length);[...S.bos.keys()].sort((a,b)=>cmp(S.bos[a],S.bos[b])).forEach((v,r)=>S.rk[v]=r);/* alphabetical rank, the path tie-break */
+  dropRes();
+  [S.oO,S.oA]=csr(S.out);[S.iO,S.iA]=csr(S.inn);
+  S.sx=S.bos.map(n=>idx(n,n,S.deg.get(n)));
+  /* after file removal: vanished objects leave the graph and stale field paths are dropped */
+  const dead=id=>id&&!S.ix.has(id);
+  if(shrunk){const gone=S.nodes.filter(n=>dead(n.id));if(gone.length){S.nodes=S.nodes.filter(n=>!dead(n.id));gone.forEach(n=>S.nm.delete(n.id));S.auto=true}
+    if(dead(S.sel))S.sel=null;if(S.route?.some(dead))S.route=null;S.hov=null;hideTip();dropFP()}
+  empty.hidden=true;document.body.classList.add('has');bPaths.disabled=false;
+  /* first load: the most connected objects */
+  if(!S.seeded){S.seeded=1;const[x,y]=ctr(),jit=()=>(Math.random()-.5)*80;for(const id of S.bos.slice(0,SEED))put(id,x+jit(),y+jit())}
+  syncLinks();draw();
+  const v=S.view;if(!v)return;
+  if(shrunk&&[v.id,v.s,v.r].some(dead))closeP();
+  else if(shrunk&&(v.t==='fields'||v.t==='calc'))open({t:'paths'});
+  else if(v.t!=='fields'&&v.t!=='calc')render();
+}
+
+/* ---------- storage: IndexedDB (holds typed arrays as is) ----------
+   'files': one record per file. 'kv': session ('state') and last Find paths results ('paths').
+   If blocked, the app works but starts empty after a refresh. */
+const db=(()=>{let p=null;
+  const open=()=>p||(p=new Promise((ok,no)=>{
+    try{const r=indexedDB.open('pathfinder',1);
+      r.onupgradeneeded=()=>{r.result.createObjectStore('files',{keyPath:'name'});r.result.createObjectStore('kv')};
+      r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();p=null};ok(r.result)};
+      r.onerror=()=>no(r.error)}catch(e){no(e)}
+    setTimeout(()=>no(new Error('timeout')),6000)}));
+  const tx=(st,mode,fn)=>open().then(d=>new Promise((ok,no)=>{let r;
+    try{const t=d.transaction(st,mode);t.oncomplete=()=>ok(r&&'result' in r?r.result:undefined);t.onerror=t.onabort=()=>no(t.error||new Error('aborted'));r=fn(t.objectStore(st))}catch(e){no(e)}}));
+  return{ready:()=>open().then(()=>true,()=>false),
+    n:s=>tx(s,'readonly',o=>o.count()),all:s=>tx(s,'readonly',o=>o.getAll()),get:(s,k)=>tx(s,'readonly',o=>o.get(k)),
+    set:(s,v,k)=>tx(s,'readwrite',o=>k===undefined?o.put(v):o.put(v,k)),
+    many:(s,vs)=>tx(s,'readwrite',o=>{vs.forEach(v=>o.put(v))}),
+    del:(s,ks)=>tx(s,'readwrite',o=>{ks.forEach(k=>o.delete(k))}),clear:s=>tx(s,'readwrite',o=>{o.clear()})}})();
+const safe=p=>p.then(()=>true,()=>false);
+/* paths are saved as one flat Int32Array: each is its length, then its object indices */
+const flat=raw=>{let n=raw.length;for(const p of raw)n+=p.length;const a=new Int32Array(n);let k=0;for(const p of raw){a[k++]=p.length;for(const x of p)a[k++]=x}return a};
+const unflat=(a,N)=>{const raw=[];for(let k=0;k<a.length;){const w=a[k++];if(w<2||k+w>a.length)return null;const p=Array.from(a.subarray(k,k+w));if(p.some(x=>x<0||x>=N))return null;raw.push(p);k+=w}return raw};
+/* identifies the files behind saved results, so they restore only for the same data */
+const sig=()=>S.files.map(f=>`${f.name}\u0001${f.at}\u0001${f.n}`).join('\u0002');
+function grab(){if(S.view?.t==='paths')readForm();const t=d3.zoomTransform(svg.node()),v=S.view,r2=x=>Math.round(x*100)/100;
+  return{v:1,seeded:S.seeded?1:0,auto:S.auto,cam:[t.x,t.y,t.k].map(r2),vw:S.vw||0,vh:S.vh||0,
+    nodes:S.nodes.map(n=>[n.id,Math.round(n.x*10)/10,Math.round(n.y*10)/10,CAND.indexOf(n.col)]),sel:S.sel,route:S.route,
+    view:v&&{t:v.t,id:v.id,s:v.s,r:v.r},f:S.f,mode:S.mode,ex:S.ex,pq:S.pq,page:S.page,fp:S.fp,cq:S.cq,cp:S.cp,combo:S.combo}}
+let canKeep=false,tm=0,lastS='',lastR=null,lastN=-1,lastW='';
+/* call after any change worth keeping; saves once things go quiet, and only what changed */
+const touch=()=>{if(S.ready){clearTimeout(tm);tm=setTimeout(flush,600)}};
+function flush(){clearTimeout(tm);if(!S.ready||!canKeep)return;
+  const s=JSON.stringify(grab());if(s!==lastS){lastS=s;safe(db.set('kv',s,'state'))}
+  const r=S.res;if(r!==lastR||(r&&(r.raw.length!==lastN||r.why!==lastW))){lastR=r;lastN=r?r.raw.length:-1;lastW=r?.why;
+    safe(db.set('kv',r&&r.raw.length<=KEEP?{sig:sig(),q:r.q,why:r.why,pk:flat(r.raw)}:null,'paths'))}}
+addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+
+/* ---------- graph ---------- */
+const svg=d3.select(chart).append('svg').attr('role','img').attr('aria-label','Business object graph');
+svg.append('defs').append('marker').attr('id','ar').attr('viewBox','0 0 11 9').attr('refX',0).attr('refY',4.5).attr('markerWidth',11).attr('markerHeight',9).attr('markerUnits','userSpaceOnUse').attr('orient','auto-start-reverse').append('path').attr('d','M0,0 11,4.5 0,9z');
+const g=svg.append('g'),gL=g.append('g'),gH=g.append('g'),gN=g.append('g'),gT=g.append('g'),grid=chart.style;
+/* live selections refreshed by draw(), so per-frame and hover code skip DOM queries */
+let lgS=gL.selectAll('g.lg'),ndS=gN.selectAll('circle'),lbS=gT.selectAll('text');
+/* live only while dragging; other layouts are precomputed by arrange() */
+const sim=d3.forceSimulation().force('link',d3.forceLink().id(d=>d.id)).alphaDecay(.045).alphaMin(.01).stop();
+/* zoom keeps label size and the grid steady on screen; line hit-width updates when the gesture ends (per-frame restyles lag) */
+const zoom=d3.zoom().scaleExtent([.05,4]).on('zoom',e=>{const{x,y,k}=e.transform;
+  g.attr('transform',e.transform).style('--ls',Math.max(1,.75/k).toFixed(2));svg.classed('far',k<.45);
+  let sp=24*k;while(sp<12)sp*=2;grid.backgroundSize=`${sp}px ${sp}px`;grid.backgroundPosition=`${x}px ${y}px`;
+  if(e.sourceEvent)S.auto=false;touch()}).on('end',e=>g.style('--hit',Math.min(60,10/e.transform.k).toFixed(2)+'px'));
+svg.call(zoom).on('dblclick.zoom',null);
+let ro0=1;/* the first callback only reports the starting size */
+new ResizeObserver(()=>{if(ro0){ro0=0;return}if(S.auto&&S.nodes.length)askLayout(160)}).observe(chart);
+/* an on-graph neighbour of id */
+const anchor=id=>{for(const m of S.out.get(id)||[])if(inG(m))return S.nm.get(m);for(const m of S.inn.get(id)||[])if(inG(m))return S.nm.get(m)};
+const nf=(a,b)=>S.edges.get(K(a,b))?.size||0;
+/* lo + k*sqrt(n), capped at hi (n: links of an object, fields of a line) */
+const grow=(n,lo,hi,k)=>lo+Math.min(hi-lo,k*Math.sqrt(n));
+function syncLinks(){
+  S.links=[];
+  for(const n of S.nodes){n.r=grow(S.deg.get(n.id)||0,9,20,1);
+    for(const t of S.out.get(n.id)||[]){if(!inG(t))continue;const bi=!!S.out.get(t)?.has(n.id);if(bi&&t<n.id)continue;S.links.push({source:n.id,target:t,key:K(n.id,t),bi,w:nf(n.id,t)+(bi?nf(t,n.id):0)})}}
+}
+function lpath(d){const s=d.source,t=d.target,dx=t.x-s.x,dy=t.y-s.y,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,H=11,a=s.r+3+(d.bi?H:0),b=t.r+3+H;
+  return l<a+b+4?'':`M${s.x+ux*a},${s.y+uy*a}L${t.x-ux*b},${t.y-uy*b}`}
+const lineW=w=>grow(w,1,3.6,.65).toFixed(2)+'px';
+/* hover card (mouse only); measured once on show so moving never forces layout */
+const tip=$('#tip'),hideTip=()=>tip.classList.remove('on');
+let tw=0,th=0;
+const moveTip=e=>{const x=e.clientX+16+tw>innerWidth?e.clientX-tw-12:e.clientX+16,y=e.clientY+20+th>innerHeight?e.clientY-th-12:e.clientY+20;tip.style.transform=`translate(${x}px,${y}px)`};
+const showTip=(e,html)=>{if(e.pointerType!=='mouse')return;tip.innerHTML=html;tip.classList.add('on');tw=tip.offsetWidth;th=tip.offsetHeight;moveTip(e)};
+const nodeTip=d=>`<b>${esc(d.id)}</b><span>${pl(S.deg.get(d.id),'linked object')}</span>`;
+const linkTip=d=>`<b>${esc(d.source.id)} ${d.bi?'\u2194':'\u2192'} ${esc(d.target.id)}</b><span>${pl(d.w,'field')}${d.bi?' in total':''}</span>`;
+function draw(){
+  sim.nodes(S.nodes);sim.force('link').links(S.links);
+  /* per connection: a wide invisible hit path plus the visible line */
+  lgS=gL.selectAll('g.lg').data(S.links,d=>d.key).join(en=>{const x=en.append('g').attr('class','lg')
+      .on('click',(e,d)=>{e.stopPropagation();S.sel=S.route=null;open({t:'link',s:d.source.id,r:d.target.id})})
+      .on('pointerenter',(e,d)=>showTip(e,linkTip(d))).on('pointermove',moveTip).on('pointerleave',hideTip);
+    x.append('path').attr('class','lh');x.append('path').attr('class','lk').attr('marker-end','url(#ar)');return x})
+    .style('--w',d=>lineW(d.w));
+  lgS.select('path.lk').attr('marker-start',d=>d.bi?'url(#ar)':null);
+  ndS=gN.selectAll('circle').data(S.nodes,d=>d.id).join(en=>en.append('circle').attr('class','nd').attr('tabindex',0).attr('role','button').attr('r',0).style('fill',d=>css(d.col))
+      .on('click',(e,d)=>{e.stopPropagation();pick(d.id)}).on('keydown',(e,d)=>{if(e.key==='Enter')pick(d.id)})
+      .on('pointerenter',(e,d)=>{if(e.pointerType!=='mouse')return;S.hov=d.id;paint();showTip(e,nodeTip(d))}).on('pointermove',moveTip).on('pointerleave',()=>{S.hov=null;paint();hideTip()})
+      .call(d3.drag().on('start',(e,d)=>{hideTip();stopGlide(1);dragging=1;if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y}).on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y}).on('end',e=>{dragging=0;if(!e.active)sim.alphaTarget(0);touch()})))
+    .attr('aria-label',d=>d.id);
+  ndS.filter(function(d){return +this.getAttribute('r')!==d.r}).transition().duration(300).attr('r',d=>d.r);
+  svg.classed('lite',S.links.length>LITE);
+  lbS=gT.selectAll('text').data(S.nodes,d=>d.id).join(en=>en.append('text').attr('class','lb').text(d=>d.id));
+  const has=S.nodes.length>0;stat.textContent=has?`${pl(S.nodes.length,'object')}, ${pl(S.links.length,'connection')}`:'';noGraph.hidden=has;bFit.disabled=bClear.disabled=!has;paint();renderPos();askLayout();touch()
+}
+function renderPos(){lgS.each(function(d){const p=lpath(d);for(const c of this.children)c.setAttribute('d',p)});ndS.attr('cx',d=>d.x).attr('cy',d=>d.y);lbS.attr('x',d=>d.x).attr('y',d=>d.y-d.r-7)}
+sim.on('tick',renderPos);
+/* priority: route, open link, selected object, hovered object; the rest dims */
+function paint(){
+  const v=S.view,rt=S.route,ends=v?.t==='link'?new Set([v.s,v.r]):null,pri=S.sel||S.hov,rn=new Set(rt||[]),re=new Set(),lk=ends?new Set([K(v.s,v.r),K(v.r,v.s)]):null;
+  if(rt)for(let i=0;i<rt.length-1;i++){re.add(K(rt[i],rt[i+1]));re.add(K(rt[i+1],rt[i]))}
+  const nb=new Set();if(pri){nb.add(pri);for(const l of S.links){if(l.source.id===pri)nb.add(l.target.id);else if(l.target.id===pri)nb.add(l.source.id)}}
+  const focus=rt?rn:ends||(pri?nb:null),main=new Set([...rn,...(ends||[]),pri]),touches=l=>l.source.id===pri||l.target.id===pri;
+  ndS.classed('sel',d=>d.id===S.sel||!!ends?.has(d.id)).classed('rt',d=>rn.has(d.id)).classed('dim',d=>!!focus&&!focus.has(d.id));
+  lbS.classed('hot',d=>main.has(d.id)).classed('dim',d=>!!focus&&!focus.has(d.id));
+  lgS.classed('on',d=>re.has(d.key)).classed('pk',d=>!!lk?.has(d.key)).classed('nb',d=>!rt&&!ends&&!!pri&&touches(d))
+    .classed('dim',d=>rt?!re.has(d.key):ends?!lk.has(d.key):pri?!touches(d):false);
+}
+const pw=()=>P.classList.contains('open')&&innerWidth>640?Math.min(P.classList.contains('wide')?Math.max(innerWidth*.68,560):420,innerWidth):0;
+const vis=()=>{const b=chart.getBoundingClientRect();return{w:Math.max(200,b.width-pw()),h:b.height}};
+const mqCalm=matchMedia('(prefers-reduced-motion: reduce)'),dur=ms=>mqCalm.matches?0:ms;
+
+/* ---------- layout ----------
+   A change to objects or canvas size re-arranges the graph ahead of time, then glides it in with the camera.
+   Forces: repulsion, centre pull, link springs, label-box collision, line clearance; expand() uses spare room. */
+const mc=document.createElement('canvas').getContext('2d'),lwm=new Map();mc.font='550 12px '+getComputedStyle(document.body).fontFamily;
+const lw=id=>{let w=lwm.get(id);if(w==null)lwm.set(id,w=mc.measureText(id).width);return w};
+/* hw/hh: half-size of circle + label box (box centre sits 9px above the circle's) */
+const size=()=>{for(const n of S.nodes){n.hw=Math.max(n.r,lw(n.id)/2)+6;n.hh=n.r+13}};
+function frameFor(ns,W,H){const need=ns.reduce((a,n)=>a+(2*n.hw+26)*(2*n.hh+22),0)*1.9,s=Math.max(1,Math.sqrt(need/(W*H))),cx=W/2,cy=H/2;
+  return{cx,cy,x0:cx-W*s/2+28,x1:cx+W*s/2-28,y0:cy-H*s/2+20,y1:cy+H*s/2-60}}
+const clampN=(n,F)=>{n.x=Math.min(F.x1-n.hw,Math.max(F.x0+n.hw,n.x));n.y=Math.min(F.y1-n.r-4,Math.max(F.y0+n.r+22,n.y))};
+function rectForce(){let ns;const f=()=>{for(let i=0;i<ns.length;i++){const a=ns[i];for(let j=i+1;j<ns.length;j++){const b=ns[j],dx=b.x-a.x,dy=b.y-a.y,ox=a.hw+b.hw+10-Math.abs(dx),oy=a.hh+b.hh+8-Math.abs(dy);
+  if(ox>0&&oy>0){if(ox<oy*1.6){const m=ox*.35*(dx<0?-1:1);a.vx-=m;b.vx+=m}else{const m=oy*.35*(dy<0?-1:1);a.vy-=m;b.vy+=m}}}}};f.initialize=n=>ns=n;return f}
+function frameForce(F){let ns;const f=()=>{for(const n of ns){const xa=F.x0+n.hw,xb=F.x1-n.hw,ya=F.y0+n.r+22,yb=F.y1-n.r-4;
+  if(n.x<xa)n.vx+=(xa-n.x)*.5;else if(n.x>xb)n.vx-=(n.x-xb)*.5;if(n.y<ya)n.vy+=(ya-n.y)*.5;else if(n.y>yb)n.vy-=(n.y-yb)*.5}};f.initialize=n=>ns=n;return f}
+/* Keeps connections from running behind objects they do not join: pushes those objects clear and nudges the line's ends away.
+   Cooling half of the run only. */
+function edgeForce(ph){let ns;const f=()=>{if(ph.t<0.4)return;
+  for(const l of S.links){const s=l.source,t=l.target,dx=t.x-s.x,dy=t.y-s.y,L2=dx*dx+dy*dy;if(L2<1)continue;const L=Math.sqrt(L2),x0=Math.min(s.x,t.x),x1=Math.max(s.x,t.x),y0=Math.min(s.y,t.y),y1=Math.max(s.y,t.y);
+    for(const v of ns){if(v===s||v===t)continue;const c=v.r+16;if(v.x<x0-c||v.x>x1+c||v.y<y0-c||v.y>y1+c)continue;
+      const u=((v.x-s.x)*dx+(v.y-s.y)*dy)/L2;if(u<.03||u>.97)continue;
+      const ox=v.x-(s.x+u*dx),oy=v.y-(s.y+u*dy),d=Math.hypot(ox,oy);if(d>=c)continue;
+      const ux=d>.01?ox/d:-dy/L,uy=d>.01?oy/d:dx/L,m=(c-d)*.4;
+      v.vx+=ux*m;v.vy+=uy*m;s.vx-=ux*m*.3*(1-u);s.vy-=uy*m*.3*(1-u);t.vx-=ux*m*.3*u;t.vy-=uy*m*.3*u}}};f.initialize=n=>ns=n;return f}
+/* Deterministic start, so small graphs never fall onto a line. Placed objects stay. A new object starts a link length from the neighbour
+   it joins (turned by the golden angle per sibling), or beside the middle of its neighbours; one with no neighbour goes on a spiral. */
+function seed(ns,F,Ld){const fresh=ns.filter(n=>n.nw);if(!fresh.length)return;
+  const nb=new Map(ns.map(n=>[n,[]])),put=new Set(ns.filter(n=>!n.nw)),kids=new Map(),GA=2.39996;let sp=0;
+  for(const l of S.links){nb.get(l.source)?.push(l.target);nb.get(l.target)?.push(l.source)}
+  const left=fresh.slice().sort((a,b)=>nb.get(b).length-nb.get(a).length);
+  const mid=()=>{if(!put.size)return[F.cx,F.cy];let x=0,y=0;for(const p of put){x+=p.x;y+=p.y}return[x/put.size,y/put.size]};
+  while(left.length){let i=left.findIndex(v=>nb.get(v).some(p=>put.has(p)));const[mx,my]=mid();let x,y;
+    if(i<0){i=0;let R=0;for(const p of put)R=Math.max(R,Math.hypot(p.x-mx,p.y-my));const r=put.size?R+.6*Ld:0,a=sp++*GA;x=mx+r*Math.cos(a);y=my+r*Math.sin(a)}
+    else{const P=nb.get(left[i]).filter(p=>put.has(p)),p0=P.reduce((a,b)=>nb.get(b).length>nb.get(a).length?b:a),kc=kids.get(p0)||0;
+      let ax=0,ay=0;for(const p of P){ax+=p.x;ay+=p.y}ax/=P.length;ay/=P.length;
+      const dx=ax-mx,dy=ay-my,far=Math.hypot(p0.x-mx,p0.y-my)>1,out=Math.hypot(dx,dy)>1?Math.atan2(dy,dx):far?Math.atan2(p0.y-my,p0.x-mx):F.x1-F.x0>=F.y1-F.y0?0:Math.PI/2,a=out+(P.length>1&&Math.hypot(dx,dy)>1?0:kc*GA),r=Ld*(P.length>1?.45:.8);
+      x=ax+r*Math.cos(a);y=ay+r*Math.sin(a);for(const p of P)kids.set(p,(kids.get(p)||0)+1)}
+    const v=left.splice(i,1)[0];v.x=x;v.y=y;put.add(v)}}
+/* final pass: separate overlaps, stay in frame */
+function settle(ns,F){for(let p=0;p<80;p++){let hit=0;
+  for(let i=0;i<ns.length;i++){const a=ns[i];for(let j=i+1;j<ns.length;j++){const b=ns[j],dx=b.x-a.x||(i-j)*.01,dy=b.y-a.y,ox=a.hw+b.hw+10-Math.abs(dx),oy=a.hh+b.hh+8-Math.abs(dy);
+    if(ox>0&&oy>0){hit++;if(ox<oy*1.6){const m=ox*.5+.5,sg=dx<0?-1:1;a.x-=m*sg;b.x+=m*sg}else{const m=oy*.5+.5,sg=dy<0?-1:1;a.y-=m*sg;b.y+=m*sg}}}}
+  for(const n of ns)clampN(n,F);if(!hit)break}}
+/* scales the arrangement by one factor in both axes to use spare canvas room: shape kept, no new overlaps. Small graphs are capped. */
+function expand(ns,F){const n=ns.length;if(n<2)return;let a=ns[0],b=a,c=a,e=a;
+  for(const d of ns){if(d.x<a.x)a=d;if(d.x>b.x)b=d;if(d.y<c.y)c=d;if(d.y>e.y)e=d}
+  const sx=b.x-a.x,sy=e.y-c.y,big=Math.max(sx,sy);if(big<24)return;
+  const f=Math.max(1,Math.min(sx>24?(F.x1-F.x0-a.hw-b.hw)/sx:1e9,sy>24?(F.y1-F.y0-(c.r+26)-(e.r+8))/sy:1e9,520*Math.sqrt(n-1)/big)),mx=(a.x+b.x)/2,my=(c.y+e.y)/2;
+  for(const d of ns){d.x=F.cx+(d.x-mx)*f;d.y=F.cy+(d.y-my)*f}}
+function arrange(W,H,a0){const ns=S.nodes,n=ns.length,F=frameFor(ns,W,H),fw=F.x1-F.x0,fh=F.y1-F.y0,k=Math.sqrt(fw*fh/n),Ld=Math.min(460,Math.max(230,k)),deg=new Map();
+  for(const l of S.links){deg.set(l.source.id,(deg.get(l.source.id)||0)+1);deg.set(l.target.id,(deg.get(l.target.id)||0)+1)}
+  /* gravity: a canvas-shaped ellipse (ex, ey) holds a big cloud together but crushes few objects onto a line, so it fades in with the count (w) from a round pull (g0) */
+  const dg=id=>deg.get(id)||1,q=.3*k*k,a=fw*.45,b=fh*.45,ex=2*q*n/(a*(a+b)),ey=2*q*n/(b*(a+b)),w=1-Math.exp(-(n-1)/12),g0=0.5*(ex+ey)/2,sx=g0+(ex-g0)*w,sy=g0+(ey-g0)*w,T=n>400?140:Math.min(420,200+n*3),ph={t:0};
+  sim.alphaTarget(0);
+  sim.force('link').distance(Ld).strength(l=>Math.min(.8,1/Math.min(dg(l.source.id),dg(l.target.id))));
+  sim.force('charge',d3.forceManyBody().strength(-q).theta(.7)).force('rect',rectForce()).force('frame',frameForce(F)).force('x',d3.forceX(F.cx).strength(sx)).force('y',d3.forceY(F.cy).strength(sy))
+    .force('edge',n>2&&n*S.links.length<1.2e6?edgeForce(ph):null);
+  seed(ns,F,Ld);for(const d of ns)d.vx=d.vy=0;
+  for(let i=0;i<T;i++){ph.t=i/T;sim.alpha(a0*Math.pow(1-i/T,1.4)+.0005);sim.tick()}
+  for(const d of ns)clampN(d,F);settle(ns,F);expand(ns,F);for(const d of ns)clampN(d,F);
+  for(const d of ns)d.vx=d.vy=0}
+/* camera framing the positions, leaving room for the dock */
+function camFor(W,H,pos){const ns=S.nodes;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  ns.forEach((n,i)=>{const[x,y]=pos[i];x0=Math.min(x0,x-n.hw);x1=Math.max(x1,x+n.hw);y0=Math.min(y0,y-n.r-22);y1=Math.max(y1,y+n.r+4)});
+  const px=36,pt=28,aw=Math.max(60,W-2*px),ah=Math.max(60,H-pt-68),k=Math.max(.05,ns.length>1?Math.min(1.15,aw/Math.max(1,x1-x0),ah/Math.max(1,y1-y0)):1);
+  return d3.zoomIdentity.translate(px+aw/2-k*(x0+x1)/2,pt+ah/2-k*(y0+y1)/2).scale(k)}
+let lt=0,gl=null,dragging=0;
+const askLayout=(ms=0)=>{clearTimeout(lt);S.lp=1;lt=setTimeout(()=>{S.lp=0;layout()},ms)};
+const syncView=()=>{document.documentElement.style.setProperty('--pw',pw()+'px');if(S.auto&&S.nodes.length&&pw()!==S.pk)askLayout(90)};
+function stopGlide(snap){if(!gl)return;gl.t.stop();if(snap)gl.ns.forEach((n,i)=>{n.x=gl.to[i][0];n.y=gl.to[i][1]});gl=null}
+function layout(){
+  if(dragging)return askLayout(300);
+  stopGlide();const ns=S.nodes;if(!ns.length){sim.stop();return}
+  for(const n of ns)n.fx=n.fy=null;/* release objects pinned by dragging */
+  const{w,h}=vis(),from=ns.map(n=>[n.x,n.y]),fresh=ns.filter(n=>n.nw).length*2>=ns.length;
+  /* on resize, rescale the arrangement instead of reshuffling */
+  if(S.vw&&(S.vw!==w||S.vh!==h))for(const n of ns)if(!n.nw){n.x=w/2+(n.x-S.vw/2)*w/S.vw;n.y=h/2+(n.y-S.vh/2)*h/S.vh}
+  S.vw=w;S.vh=h;S.pk=pw();size();arrange(w,h,fresh?1:.35);
+  const to=ns.map(n=>[n.x,n.y]);ns.forEach((n,i)=>{n.x=from[i][0];n.y=from[i][1];n.nw=0});
+  const D=dur(850),done=()=>{ns.forEach(n=>{n.vx=n.vy=0});sim.stop();if(S.pulse){pulse(S.pulse);S.pulse=null}touch()};
+  if(S.auto){const c=camFor(w,h,to);if(D)svg.transition().duration(D).ease(d3.easeCubicInOut).call(zoom.transform,c);else svg.call(zoom.transform,c)}
+  if(!D){ns.forEach((n,i)=>{n.x=to[i][0];n.y=to[i][1]});renderPos();done();return}
+  /* the glide keeps its own list: objects may be added mid-glide */
+  const gn=ns.slice();gl={ns:gn,to,t:d3.timer(el=>{const e=d3.easeCubicInOut(Math.min(1,el/D));gn.forEach((n,i)=>{n.x=from[i][0]+(to[i][0]-from[i][0])*e;n.y=from[i][1]+(to[i][1]-from[i][1])*e});renderPos();if(el>=D){gl.t.stop();gl=null;done()}})}}
+function pulse(id){const n=S.nm.get(id);if(!n||!dur(1))return;
+  for(let i=0;i<2;i++)gH.append('circle').attr('class','halo').attr('cx',n.x).attr('cy',n.y).attr('r',n.r+2).style('stroke',css(n.col)).attr('opacity',.7).transition().delay(i*280).duration(950).ease(d3.easeCubicOut).attr('r',n.r+36).attr('opacity',0).remove()}
+function fit(){if(!S.nodes.length)return;const{w,h}=vis();S.auto=true;svg.transition().duration(dur(500)).ease(d3.easeCubicInOut).call(zoom.transform,camFor(w,h,S.nodes.map(n=>[n.x,n.y])))}
+/* visible canvas centre in graph coordinates */
+const ctr=()=>{const{w,h}=vis();return d3.zoomTransform(svg.node()).invert([w/2,h/2])};
+function locate(id){const n=S.nm.get(id);if(!n)return;const{w,h}=vis(),t=d3.zoomTransform(svg.node()),[sx,sy]=t.apply([n.x,n.y]);
+  if(sx>48&&sx<w-48&&sy>64&&sy<h-48)return pulse(id);
+  S.auto=false;svg.transition().duration(dur(500)).call(zoom.transform,d3.zoomIdentity.translate(w/2-n.x*t.k,h/2-n.y*t.k).scale(t.k)).on('end',()=>pulse(id))}
+function put(id,x,y,col=nextColor(),nw=1){const n={id,col,x,y,nw};S.nodes.push(n);S.nm.set(id,n)}
+/* newcomers appear beside an on-graph neighbour, then the graph re-arranges once */
+function addNodes(ids){let k=0;for(const id of ids){if(inG(id))continue;const nb=anchor(id),[x,y]=nb?[nb.x,nb.y]:ctr();put(id,x+(Math.random()-.5)*60,y+(Math.random()-.5)*60);k++}
+  if(k){S.auto=true;syncLinks();draw()}return k}
+/* removes every object and highlight from the canvas */
+function wipeGraph(){stopGlide();S.nodes=[];S.nm.clear();S.sel=S.hov=S.route=null;S.peek=false;S.auto=true;syncLinks();gH.selectAll('*').remove();hideTip();draw()}
+function clearGraph(){if(!S.nodes.length)return;wipeGraph();
+  if(S.view&&(S.view.t==='node'||S.view.t==='link'))closeP();
+  svg.transition().duration(dur(300)).call(zoom.transform,d3.zoomIdentity);toast('Graph cleared. Search for an object to add it again.')}
+/* every file removed (S.files is already empty): back to the start screen */
+function resetAll(){dropRes();dropFP();S.cards=[];S.f={s:'',t:'',d:3};
+  compose();S.bos=[];S.sx=[];S.ix=new Map();S.oO=S.oA=S.iO=S.iA=null;S.seeded=0;
+  wipeGraph();closeP();svg.call(zoom.transform,d3.zoomIdentity);
+  noGraph.hidden=true;empty.hidden=false;document.body.classList.remove('has');bPaths.disabled=true}
+function rmNode(id){if(!S.nm.delete(id))return;S.nodes=S.nodes.filter(n=>n.id!==id);if(S.sel===id)S.sel=null;if(S.hov===id)S.hov=null;if(S.route?.includes(id))S.route=null;
+  const v=S.view;if(v&&(v.id===id||v.s===id||v.r===id))closeP();hideTip();S.auto=true;syncLinks();draw()}
+function pick(id){S.sel=id;S.route=null;open({t:'node',id})}
+
+/* ---------- search: one ranking engine for every box ---------- */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+function ed1(a,b){const la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;let i=0;while(i<la&&i<lb&&a[i]===b[i])i++;
+  if(la===lb)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+  const[x,y]=la>lb?[a,b]:[b,a];return x.slice(i+1)===y.slice(i)}
+/* best score of token t against a list of words */
+function wordBest(t,ws){let best=0;
+  for(const w of ws){let v=0;if(w===t)v=100;else if(w.startsWith(t))v=80-Math.min(20,w.length-t.length);else if(t.length>1&&w.includes(t))v=45;else if(t.length>=4&&(ed1(t,w)||ed1(t,w.slice(0,t.length))))v=30;if(v>best)best=v}
+  return best}
+function tokScore(t,e){const best=wordBest(t,e.w);return best||(t.length>=2&&e.ini.startsWith(t)?55:0)}
+/* makes text searchable: n is what a hit returns, pop boosts popular items */
+const idx=(text,n,pop=0)=>{const w=norm(text);return{n,w,l:w.join(' '),ini:w.map(x=>x[0]).join(''),pop}};
+/* entry built from existing entries (no re-tokenising) */
+const idxJoin=(es,n)=>({n,w:es.flatMap(e=>e.w),l:es.map(e=>e.l).join(' '),ini:es.map(e=>e.ini).join(''),pop:0});
+/* the words of ql, whole and in order, inside l */
+const phrase=(l,ql)=>{for(let k=l.indexOf(ql);k>=0;k=l.indexOf(ql,k+1))if((!k||l[k-1]===' ')&&(k+ql.length===l.length||l[k+ql.length]===' '))return true;return false};
+/* The only search in the app. Returns every match; sort=false keeps pool order; an empty query returns the pool.
+   exact: query words whole and in order, with no typo tolerance, prefixes or initials.
+   pool: an array, or anything with length and at(i); from/to scan a slice; tk replaces the query's tokens.
+   A pool may offer tok(i,t,exact), one token's score for item i without building it (hits are then positions); unsorted scans use it to skip work. */
+function rank(q,pool,{sort=true,from=0,to=pool.length,tk=norm(q),exact=false}={}){
+  if(!tk.length){const h=[];for(let i=from;i<to;i++)h.push(pool.at(i).n);return{hits:h,tk}}
+  const ql=tk.join(' '),out=[],keep=[],fast=!sort&&pool.tok;
+  for(let i=from;i<to;i++){
+    if(fast){let ok=true;for(const t of tk)if(!fast.call(pool,i,t,exact)){ok=false;break}if(!ok)continue;if(!exact){keep.push(i);continue}}
+    const e=pool.at(i);let sum=0;
+    if(exact){if(!phrase(e.l,ql))continue;sum=100*tk.length}
+    else for(const t of tk){const v=tokScore(t,e);if(!v){sum=-1;break}sum+=v}
+    if(sum<0)continue;
+    if(!sort){keep.push(e.n);continue}
+    let sc=sum/tk.length;if(e.l===ql)sc+=120;else if(e.l.startsWith(ql))sc+=40;else if(tk.length>1&&e.l.includes(ql))sc+=25;
+    sc-=e.l.length*.12;sc+=Math.log2(1+e.pop)*1.5;out.push([sc,i,e.n])}
+  if(!sort)return{hits:keep,tk};
+  out.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+  return{hits:out.map(x=>x[2]),tk}}
+/* every match, in original order */
+const filt=(q,pool,o)=>rank(q,pool,{...o,sort:false}).hits;
+/* match highlighter; the pattern is compiled once per list */
+const hler=(tk,exact)=>{if(!tk.length)return n=>esc(n);const re=exact?new RegExp('(?<![\\p{L}\\p{N}])('+tk.join('|')+')(?![\\p{L}\\p{N}])','giu'):new RegExp('('+tk.join('|')+')','gi');return n=>n.split(re).map((x,i)=>i%2?`<mark>${esc(x)}</mark>`:esc(x)).join('')};
+/* Suggestion lists are windowed: only visible rows (plus a few) are in the DOM, spacers keep the scrollbar true, a sticky line gives the count */
+const RH=36,CAPH=26,BUF=6;let sgN=0;
+const soon=(el,fn)=>{cancelAnimationFrame(el._q);el._q=requestAnimationFrame(fn)};
+function fill(ul,qs,extra,id){const ex=!!S.ex[id],r=rank(qs,S.sx,{exact:ex}),n=r.hits.length;
+  ul._h=r.hits;ul._i=0;ul._x=extra;ul._hl=hler(r.tk,ex);ul._q=r.tk.length>0;ul._r=null;ul.scrollTop=0;
+  ul._cap=r.tk.length?`${n.toLocaleString()} ${n===1?'match':'matches'}${ex?' \u00b7 exact':''}`:`All ${n.toLocaleString()} objects`;paintSug(ul)}
+function paintSug(ul,force){const h=ul._h;if(!h)return;const n=h.length,inp=ul.id==='sug'?q:ul.previousElementSibling;
+  if(!n){ul._r=null;ul.innerHTML=!S.sx.length?'<li class="cap" role="presentation">No business objects yet. Add report extracts first.</li>':ul._q?'<li class="cap" role="presentation">No business objects match</li>':'';inp?.removeAttribute('aria-activedescendant');return}
+  const top=Math.max(0,ul.scrollTop-CAPH),a=Math.max(0,Math.floor(top/RH)-BUF),b=Math.min(n,Math.ceil((top+Math.max(ul.clientHeight,480))/RH)+BUF);
+  if(!force&&ul._r&&ul._r[0]===a&&ul._r[1]===b)return;ul._r=[a,b];
+  const pre=ul._id||(ul._id=ul.id||'sg'+ ++sgN);let rows='';
+  for(let i=a;i<b;i++)rows+=`<li role="option" id="${pre}-${i}" data-i="${i}" aria-posinset="${i+1}" aria-setsize="${n}"${i===ul._i?' class="on" aria-selected="true"':''}>${dot(h[i])}<span class="nm">${ul._hl(h[i])}</span>${ul._x?ul._x(h[i]):''}</li>`;
+  ul.innerHTML=`<li class="cap" role="presentation">${ul._cap}</li><li class="sp" role="presentation" style="height:${a*RH}px"></li>${rows}<li class="sp" role="presentation" style="height:${(n-b)*RH}px"></li>`;
+  inp?.setAttribute('aria-activedescendant',`${pre}-${ul._i}`)}
+const sched=ul=>{if(!ul._f)ul._f=requestAnimationFrame(()=>{ul._f=0;paintSug(ul)})};
+function closeSug(ul){ul.innerHTML='';ul._r=null;if(ul.id==='sug')q.setAttribute('aria-expanded','false');(ul.id==='sug'?q:ul.previousElementSibling)?.removeAttribute('aria-activedescendant')}
+/* moves the highlight and scrolls it clear of the sticky count */
+function setActive(ul,i){ul._i=i;const t=CAPH+i*RH,h=ul.clientHeight;
+  if(t-CAPH<ul.scrollTop)ul.scrollTop=t-CAPH;else if(t+RH>ul.scrollTop+h)ul.scrollTop=t+RH-h;paintSug(ul,true)}
+/* exact-match switch: one per search box, kept by input id */
+const exBtn=id=>`<button type="button" class="ex" data-a="ex" data-v="${id}" aria-pressed="${!!S.ex[id]}" title="Exact match: whole words, in order" aria-label="Exact match">ab</button>`,
+  syncEx=()=>document.querySelectorAll('.ex').forEach(b=>b.setAttribute('aria-pressed',!!S.ex[b.dataset.v])),
+  exOf=o=>Object.fromEntries(['q','fs','ft','pf','cf','nf'].filter(k=>o?.[k]===true).map(k=>[k,true]));
+function nav(e,ul,pk){const n=ul._h?.length,k=e.key;if(!n||!ul.firstChild)return;
+  const page=Math.max(1,Math.floor((ul.clientHeight-CAPH)/RH));
+  if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();setActive(ul,(ul._i+(k==='ArrowDown'?1:-1)+n)%n)}
+  else if(k==='PageDown'||k==='PageUp'){e.preventDefault();setActive(ul,Math.max(0,Math.min(n-1,ul._i+(k==='PageDown'?page:-page))))}
+  else if(k==='Enter'){e.preventDefault();pk(ul._h[ul._i])}else if(k==='Escape')closeSug(ul)}
+const q=$('#q'),sug=$('#sug');
+const extra=b=>`<i class="ct">${pl(S.deg.get(b),'link')}</i><span class="act">${inG(b)?'<button data-s="loc" class="lnk">Locate</button><button data-s="rm" class="lnk warn">Remove</button>':'<button data-s="add" class="lnk">Add</button>'}</span>`;
+const renderSug=()=>{fill(sug,q.value,extra,'q');q.setAttribute('aria-expanded',!!sug._h.length)};
+function choose(b){if(inG(b)){pick(b);locate(b)}else{addNodes([b]);S.pulse=b;pick(b)}q.value='';closeSug(sug);q.blur()}
+q.addEventListener('input',()=>soon(q,renderSug));q.addEventListener('focus',()=>{clearTimeout(sug._t);renderSug()});
+q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';closeSug(sug);q.blur()}else nav(e,sug,choose)});
+/* mousedown never takes focus from the box, so the scrollbar and the buttons keep the list open */
+sug.addEventListener('mousedown',e=>{e.preventDefault();const li=e.target.closest('li[data-i]');if(!li)return;const b=sug._h[+li.dataset.i],a=e.target.closest('button')?.dataset.s;
+  if(a==='rm'){rmNode(b);syncRows(b);paintSug(sug,true)}else if(a==='loc'){pick(b);locate(b);q.blur()}else choose(b)});
+sug.addEventListener('scroll',()=>sched(sug));
+q.addEventListener('blur',()=>{sug._t=setTimeout(()=>closeSug(sug),120)});
+addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();q.focus()}else if(e.key==='Escape'&&document.activeElement===document.body)dismiss()});
+
+/* ---------- pathfinding ---------- */
+/* Self-contained, so it can run in a Web Worker. Int32 CSR graph, explicit stack (any depth).
+   Corridor pruning (dist(source)+dist(target) <= depth); iterative deepening gives shortest paths first.
+   run() pauses on a cap or time slice and resumes where it stopped. */
+function fpEngine(N,oO,oA,iO,iA,s,t,max){
+  const INF=0x3fffffff,
+    bfs=(src,off,adj)=>{const d=new Int32Array(N).fill(INF),q=new Int32Array(N);let h=0,e=0;d[src]=0;q[e++]=src;
+      while(h<e){const c=q[h++];if(d[c]>=max)continue;for(let k=off[c];k<off[c+1];k++){const n=adj[k];if(d[n]===INF){d[n]=d[c]+1;q[e++]=n}}}return d},
+    dt=bfs(t,iO,iA),ds=bfs(s,oO,oA),path=new Int32Array(max+2),ptr=new Int32Array(max+2),on=new Uint8Array(N);
+  let L=dt[s]-1,u=-1,found=0,fin=dt[s]>max;
+  function run(cap,ms,out){
+    let buf=[],it=0;const t0=performance.now(),ret=w=>{if(buf.length){out(L,buf);buf=[]}return w};
+    for(;;){
+      if(fin)return ret('done');
+      if(u<0){if(buf.length){out(L,buf);buf=[]}if(++L>max){fin=true;return 'done'}path[0]=s;on[s]=1;ptr[0]=oO[s];u=0}
+      const c=path[u];
+      if(ptr[u]>=oO[c+1]){on[c]=0;u--;continue}
+      if(!(++it&4095)&&performance.now()-t0>ms)return ret('slice');
+      const n=oA[ptr[u]++];
+      if(on[n])continue;
+      if(n===t){if(u+1===L){if(found>=cap){ptr[u]--;return ret('cap')}path[u+1]=n;for(let i=0;i<=L;i++)buf.push(path[i]);found++}continue}
+      const d=dt[n];
+      if(d>=INF||ds[n]>=INF||u+1+d>L||ds[n]+d>max)continue;
+      on[n]=1;u++;path[u]=n;ptr[u]=oO[n]}}
+  return{run,found:()=>found,level:()=>L>0?L:0}}
+const fpInit=(s,t,d)=>{const N=S.bos.length;return[N,S.oO,S.oA,S.iO,S.iA,S.ix.get(s),S.ix.get(t),Math.min(d||N-1,N-1)]};
+/* the worker runs the engine in short slices, so stop requests are heard, and streams results back */
+const WSRC=`let e,stop=0;const yl=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>r();c.port2.postMessage(0)});
+onmessage=async m=>{const d=m.data;if(d.init){e=(${fpEngine})(...d.init);return}if(d.stop){stop=1;return}stop=0;
+const out=(L,b)=>{const f=Int32Array.from(b);postMessage({k:'p',L,f,n:e.found()},[f.buffer])};
+for(;;){const w=e.run(d.cap,40,out);if(w!=='slice'||stop){postMessage({k:'z',w:w==='slice'?'stop':w,n:e.found()});return}postMessage({k:'p',L:e.level(),n:e.found()});await yl()}}`;
+let wurl=null,stopFP=null;
+/* a resumable search: in a worker when available, else on the page in slices */
+function newSess(init){const s={init,w:null,eng:null};
+  try{wurl??=URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'}));s.w=new Worker(wurl);s.w.postMessage({init})}catch{s.w=null}
+  if(!s.w)s.eng=fpEngine(...init);return s}
+const kill=s=>{if(!s)return;s.w?.terminate();s.w=null;s.eng=null};
+/* runs a session until done, capped or stopped; paths append to acc.raw. cap is a running total across resumes */
+function runSearch(sess,cap,acc,tick){return new Promise(res=>{
+  const take=(L,f)=>{const w=L+1;for(let i=0;i+w<=f.length;i+=w){const p=new Array(w);for(let j=0;j<w;j++)p[j]=f[i+j];acc.raw.push(p)}acc.L=L},end=w=>{stopFP=null;res(w)};
+  const local=async()=>{let stop=0;stopFP=()=>{stop=1};
+    for(;;){const w=sess.eng.run(cap,30,take);acc.n=sess.eng.found();acc.L=sess.eng.level();tick();if(w!=='slice'||stop)return end(w==='slice'?'stop':w);await nap()}};
+  if(!sess.w){local();return}
+  const w=sess.w;
+  w.onmessage=e=>{const m=e.data;if(m.k==='z')return end(m.w);acc.n=m.n;if(m.f)take(m.L,m.f);else acc.L=m.L;tick()};
+  w.onerror=()=>{sess.w=null;sess.eng=fpEngine(...sess.init);acc.raw.length=0;acc.n=0;local()};
+  stopFP=()=>w.postMessage({stop:1});w.postMessage({cap})})}
+const pcmp=(a,b)=>{if(a.length!==b.length)return a.length-b.length;const r=S.rk;for(let i=0;i<a.length;i++){const d=r[a[i]]-r[b[i]];if(d)return d}return 0};
+/* progress overlay; its button stops the search and keeps what was found */
+const search=(sess,cap,acc,skip=0)=>busy('Finding paths...',async prog=>{
+  const tick=()=>{prog(null,`${acc.n.toLocaleString()} ${acc.n===1?'path':'paths'} found${acc.L?` \u00b7 searching ${acc.L}-hop paths`:''}`);if(acc.n&&!bCancel.dataset.k){bCancel.dataset.k='1';bCancel.textContent='Stop and show results'}};
+  if(skip){prog(null,`Restoring ${skip.toLocaleString()} earlier paths...`);if(await runSearch(sess,skip,{raw:[],n:0,L:0},()=>{})==='stop')return 'abort'}
+  const why=await runSearch(sess,cap,acc,tick);
+  if(acc.raw.length>1){bCancel.hidden=true;prog(null,`Sorting ${acc.raw.length.toLocaleString()} paths...`);await nap(30);acc.raw.sort(pcmp)}
+  return why},1);
+/* Combination i is read off its index (one digit per hop, last hop fastest), so none are listed up front and any count works.
+   pool feeds the filter; fixed(t) tells if the path's own objects already satisfy a word in every combination. */
+function fieldCombos(p){const m=p.length-1,sets=[],fe=[],oe=p.map(n=>ent(n));let n=1;
+  for(let i=0;i<m;i++){const f=fl(p[i],p[i+1]);sets.push(f);fe.push(f.map(x=>idx(x,x)));n*=f.length}
+  const pick=(i,a,b)=>{const o=new Array(2*m+1);o[2*m]=a[m];for(let j=m-1;j>=0;j--){const r=b[j].length,d=i%r;i=(i-d)/r;o[2*j]=a[j];o[2*j+1]=b[j][d]}return o},
+    ow=oe.flatMap(e=>e.w),tf=new Map(),te=new Map(),
+    /* per-token score for the path's objects and each hop's fields, computed once: a combination's score is the best of a few numbers */
+    tab=(t,x)=>{const m=x?te:tf;let c=m.get(t);if(!c){const sc=ws=>x?(ws.includes(t)?100:0):wordBest(t,ws);m.set(t,c={o:sc(ow),f:fe.map(a=>Float64Array.from(a,e=>sc(e.w)))})}return c};
+  return{exact:n>Number.MAX_SAFE_INTEGER?sets.reduce((a,x)=>a*BigInt(x.length),1n):null,
+    combo:i=>pick(i,p,sets),
+    pool:{length:Math.min(n,Number.MAX_SAFE_INTEGER),at:i=>idxJoin(pick(i,oe,fe),i),
+      tok(i,t,x){const c=tab(t,x);let best=c.o,k=i;for(let j=m-1;j>=0;j--){const r=sets[j].length,d=k%r;k=(k-d)/r;if(c.f[j][d]>best)best=c.f[j][d]}
+        /* no word matched: the initials of the whole combination can still */
+        return best||(!x&&t.length>=2&&pick(i,oe,fe).map(e=>e.ini).join('').startsWith(t)?55:0)}},
+    fixed:t=>tokScore(t,{w:ow,l:'',ini:''})>0}}
+
+/* ---------- list filters: one scanner for Find paths and Field paths ----------
+   Small lists filter at once; big ones are scanned in short slices so the page stays live. Typing restarts the scan,
+   Stop keeps what was found, Continue resumes. */
+/* matched positions as runs of consecutive ones, so a dense match is almost free; array-like (length, slice) */
+class Hits{
+  constructor(){this.st=[];this.cum=[0]}
+  get length(){return this.cum[this.st.length]}
+  add(i,n=1){const r=this.st.length-1;if(r>=0&&this.st[r]+this.cum[r+1]-this.cum[r]===i)this.cum[r+1]+=n;else{this.st.push(i);this.cum.push(this.cum[r+1]+n)}}
+  at(k){let lo=0,hi=this.st.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(this.cum[m]<=k)lo=m;else hi=m-1}return this.st[lo]+k-this.cum[lo]}
+  slice(a,b){const o=[],e=Math.min(b,this.length);for(let k=a;k<e;k++)o.push(this.at(k));return o}}
+const allHits=n=>{const h=new Hits();if(n)h.add(0,n);return h};
+const yl=(()=>{const c=new MessageChannel(),q=[];c.port1.onmessage=()=>q.shift()();return()=>new Promise(r=>{q.push(r);c.port2.postMessage(0)})})();
+/* the two filterable lists: scan key = filter input id */
+const FL={
+  pf:{box:'#pl',k:'pg',noun:'path',list:()=>S.pl,put:h=>S.pl=h,q:()=>S.pq,pg:()=>S.page,pool:()=>resPool(),html:()=>listPaths()},
+  cf:{box:'#cl',k:'cpg',noun:'combination',list:()=>S.cfl,put:h=>S.cfl=h,q:()=>S.cq,pg:()=>S.cp,pool:()=>S.fc.pool,html:()=>listFields()}};
+const endScan=k=>{const s=S.sc[k];if(s)s.run=false;delete S.sc[k]};
+const pauseScans=keep=>{for(const k in S.sc)if(k!==keep)S.sc[k].run=false};
+function runFilter(k){endScan(k);const d=FL[k],pool=d.pool(),n=pool.length,tk=norm(d.q()),exact=!!S.ex[k],
+    rest=k==='cf'&&!exact?tk.filter(t=>!S.fc.fixed(t)):tk;/* exact phrases can span objects and fields, so nothing drops out */
+  if(!rest.length)return d.put(allHits(n));
+  if(n<=FSYNC){const h=new Hits();for(const i of rank('',pool,{sort:false,tk:rest,exact}).hits)h.add(i);return d.put(h)}
+  const s=S.sc[k]={k,pool,tk:rest,exact,i:0,n,hits:new Hits(),run:false,done:false,shown:0,gen:0};d.put(s.hits);pump(s)}
+async function pump(s){const g=++s.gen;let step=2000,t=performance.now();s.run=true;
+  while(s.run&&s.gen===g&&s.i<s.n){const t0=performance.now(),j=Math.min(s.n,s.i+step);
+    for(const i of rank('',s.pool,{sort:false,from:s.i,to:j,tk:s.tk,exact:s.exact}).hits)s.hits.add(i);
+    s.i=j;step=Math.max(100,Math.min(5e5,Math.round(step*SLICE/Math.max(1,performance.now()-t0))));
+    if(performance.now()-t>200){t=performance.now();paintScan(s)}
+    await yl()}
+  if(s.gen!==g)return;/* a newer pump took over */
+  if(s.run){s.run=false;s.done=true}
+  paintScan(s,true)}
+const pct=s=>Math.min(100,Math.floor(s.i/s.n*100)),pc=s=>pct(s)?pct(s)+'%':'under 1%',
+  scanText=s=>{const m=s.hits.length;return `Filtering ${compact.format(s.i)} of ${compact.format(s.n)} ${FL[s.k].noun}s \u00b7 ${pc(s)} \u00b7 ${m.toLocaleString()} ${m===1?'match':'matches'}`};
+const scanRow=k=>{const s=S.sc[k];if(!s||s.done)return '';
+  return s.run?`<div class="scan"><span class="bar" role="progressbar" aria-label="Filter progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct(s)}"><i style="width:${Math.max(2,pct(s))}%"></i></span><span class="st">${scanText(s)}</span><button class="lnk" data-a="sstop">Stop</button></div>`
+    :`<div class="note warn more"><span>Filter stopped at ${pc(s)}, with ${compact.format(s.i)} of ${compact.format(s.n)} ${FL[k].noun}s scanned. Showing the ${s.hits.length.toLocaleString()} found so far.</span><button data-a="scont">Continue</button></div>`};
+/* redraws a list; rows=false swaps only the pager (a scan changes its count), and never while it holds focus */
+function drawList(k,rows=true){const d=FL[k],box=$(d.box);if(!box)return;const s=S.sc[k];if(s)s.shown=d.list().length;
+  if(rows){box.innerHTML=d.html();return}
+  const L=d.list(),a=box.querySelector('.pg');if(!L.length||!a||a.contains(document.activeElement))return;
+  const pg=pgOf(d.pg(),L.length),f=pg*PS,t=document.createElement('template');t.innerHTML=pager(f,Math.min(f+PS,L.length),L.length,pg,d.k,d.noun);a.replaceWith(t.content.firstElementChild)}
+/* progress ticks update the bar in place (the Stop button is never rebuilt under the pointer) */
+function paintScan(s,final){if(S.sc[s.k]!==s)return;const d=FL[s.k],box=$(d.box),row=$('#sc');if(!box||!row)return;
+  const L=d.list(),pg=d.pg(),vis=n=>Math.min(PS,Math.max(0,n-pg*PS)),none=!box.querySelector('.plist');
+  if(L.length!==s.shown||(final&&none))drawList(s.k,none||vis(L.length)!==vis(s.shown));
+  const bar=row.querySelector('.bar');
+  if(s.run&&bar){bar.setAttribute('aria-valuenow',pct(s));bar.firstElementChild.style.width=Math.max(2,pct(s))+'%';row.querySelector('.st').textContent=scanText(s)}else row.innerHTML=scanRow(s.k)}
+const noneMsg=(k,t)=>{const s=S.sc[k];return !s||s.done?t:s.run?'No matches yet. Still scanning...':'No matches in the part scanned so far.'};
+
+/* ---------- calculated fields ---------- */
+function buildCards(combo,mode){
+  const root=combo[0],steps=[];for(let i=1;i<combo.length;i+=2)steps.push({f:combo[i],to:combo[i+1]});
+  const cards=[];let cur=steps[0].f;
+  steps.forEach((st,i)=>{const nxt=steps[i+1],ret=nxt?clean(nxt.f):`{Return field from '${st.to}'}`;
+    if(mode==='lrv'){
+      if(MULTI.test(st.f)){const base=clean(cur).replace('CF_LRV ','');
+        cards.push({n:`CF_ESI ${base}`,r:[['Business Object',root],['Function','Extract Single Instance'],['Source Field',clean(cur)],['Related Business Object',st.to],['Condition',`{Use or create a condition on '${st.to}'}`],['Sort Field, Sort Direction','{Enter sort field and direction}'],['Instance to Return','{First, Last or Specific occurrence}']]});cur='CF_ESI '+base}
+      cards.push({n:`CF_LRV ${ret}`,r:[['Business Object',root],['Function','Lookup Related Value'],['Lookup Field',clean(cur)],['Related Business Object',st.to],['Return Value',ret]]});cur='CF_LRV '+ret;
+    }else{
+      cards.push({n:`CF_ARI ${ret}`,r:[['Business Object',root],['Function','Aggregate Related Instances'],['Source Field',clean(cur)],['Related Business Object',st.to],['Condition',`{Use or create a condition on '${st.to}'}`],['Fields to Aggregate',ret]]});cur='CF_ARI '+ret}});
+  return cards}
+
+/* ---------- panel ---------- */
+function open(v){S.view=v;S.peek=false;pauseScans({paths:'pf',fields:'cf'}[v.t]);paint();render();P.classList.add('open');syncView();touch()}
+function closeP(){pauseScans();P.classList.remove('open');S.view=null;P._k=null;paint();syncView();touch()}
+function dismiss(){S.sel=S.hov=S.route=null;closeP()}
+const hops=n=>pl(n,'hop'),fld=n=>pl(n,'field');
+const typ=f=>MULTI.test(f)?['Multi',1]:/\(Single instance\)$/.test(f)?['Single',0]:/Self[- ]referencing/i.test(f)?['Self',0]:null;
+const tag=f=>{const t=typ(f);return t?`<em class="tg${t[1]?' m':''}">${t[0]}</em>`:''};
+const sep=ic('chev','sep');
+const chip=v=>`<span class="chip">${dot(v)}${esc(v)}</span>`;
+const fchip=v=>`<span class="chip fv">${esc(clean(v))}${tag(v)}</span>`;
+const route=p=>`<div class="route">${p.map((x,i)=>(i?sep:'')+chip(x)).join('')}</div>`;
+const chain=x=>`<div class="chain">${x.map((v,j)=>(j?sep:'')+(j%2?fchip(v):chip(v))).join('')}</div>`;
+const head=(t,o={})=>{const w=P.classList.contains('wide'),l=w?'Collapse panel':'Expand panel';
+  return `<div class="ph">${o.back?`<button class="ib" data-a="back" title="Back" aria-label="Back">${ic('back')}</button>`:''}<div class="ttl"><h2 title="${esc(t)}">${esc(t)}</h2>${o.sub?`<p>${esc(o.sub)}</p>`:''}</div><button class="ib" data-a="wide" title="${l}" aria-label="${l}">${ic(w?'shrink':'expand')}</button><button class="ib" data-a="close" title="Close" aria-label="Close panel">${ic('close')}</button></div>`};
+const sec=(t,n,body)=>`<details class="sec"><summary>${ic('chev','cv')}<span class="nm">${t}</span><i class="ct">${n}</i></summary>${body}</details>`;
+const TOG='<button class="lnk" data-a="tog" data-v="1">Expand all</button><button class="lnk" data-a="tog" data-v="0">Collapse all</button>';
+const pager=(a,b,n,pg,k,noun)=>{const pages=Math.ceil(n/PS),nb=(t,off,l,i)=>`<button class="ib" data-a="${k}" data-v="${t}" title="${l}" aria-label="${l}" ${off?'disabled':''}>${ic(i)}</button>`;
+  return `<div class="pg"><span>${pages>1?`${a+1}\u2013${b} of ${n.toLocaleString()} ${noun}s`:pl(n,noun)}</span>${pages>1?`<span class="pgb">${nb(0,!pg,'First page','first')}${nb(pg-1,!pg,'Previous page','prev')}<label class="pgj">Page <input class="pgi" type="number" min="1" max="${pages}" value="${pg+1}" data-k="${k}" aria-label="Go to page"> of ${pages.toLocaleString()}</label>${nb(pg+1,pg>=pages-1,'Next page','chev')}${nb(pages-1,pg>=pages-1,'Last page','last')}</span>`:''}</div>`};
+function goPage(k,n){const f=k==='pg'?'pf':'cf';n=pgOf(n,FL[f].list().length);
+  if(f==='pf')S.page=n;else S.cp=n;drawList(f);
+  const pb=P.querySelector('.pb'),l=$(FL[f].box);pb.scrollTop+=l.getBoundingClientRect().top-pb.getBoundingClientRect().top-8}
+/* flips a box's exact switch and runs its search again (a list that is closed stays closed) */
+function setExact(id){S.ex[id]=!S.ex[id];syncEx();const el=$('#'+id);if(!el)return;
+  if(id==='q'){if(document.activeElement===q)renderSug()}
+  else if(id==='fs'||id==='ft'){if(document.activeElement===el)fill(el.nextElementSibling,el.value,null,id)}
+  else if(id==='nf')filterRows(el.value);else refilter(id,el.value);touch()}
+function refilter(k,q){if(k==='pf'){S.pq=q;S.page=0}else{S.cq=q;S.cp=0}runFilter(k);drawList(k);const e=$('#sc');if(e)e.innerHTML=scanRow(k)}
+/* small lists filter as you type; big ones wait for a pause, and a scan in flight stops at the first keystroke */
+let rft=0;const refilterSoon=(k,q)=>{clearTimeout(rft);if(FL[k].pool().length<=FSYNC||!norm(q).length)return refilter(k,q);
+  endScan(k);if(k==='pf')S.pq=q;else S.cq=q;rft=setTimeout(()=>{if(S.view?.t===(k==='pf'?'paths':'fields'))refilter(k,q)},DEB)};
+/* node/link panel filter: hides rows, keeps section counts in step */
+const ent=n=>S.sx[S.ix.get(n)]||idx(n,n);
+function filterRows(q){const secs=[...P.querySelectorAll('details.sec')],groups=secs.map(d=>[...d.querySelectorAll('li[data-n]')]),
+    ok=new Set(filt(q,groups.flat().map(li=>li._e||(li._e=ent(li.dataset.n))),{exact:!!S.ex.nf})),on=!!norm(q).length;let n=0;
+  groups.forEach((rows,i)=>{let k=0;for(const li of rows){const h=!ok.has(li.dataset.n);if(li.hidden!==h)li.hidden=h;if(!h)k++}
+    const d=secs[i];d.hidden=!k;d.querySelector('summary .ct').textContent=k;if(on&&k)d.open=true;n+=k});
+  $('#nfe').hidden=!!n}
+/* refreshes the Add/Remove state of the rows for one object */
+function syncRows(id){const on=inG(id);for(const li of P.querySelectorAll(`li.lr[data-n="${CSS.escape(id)}"]`)){const b=li.querySelector('button');li.querySelector('.sw').outerHTML=dot(id);b.dataset.a=on?'rm':'add';b.textContent=on?'Remove':'Add';b.classList.toggle('warn',on)}}
+function render(){const v=S.view;if(!v)return;
+  const key=v.t+(v.id||(v.s||'')+'>'+(v.r||'')),keep=P._k===key,sc=keep?P.querySelector('.pb')?.scrollTop:0,nq=keep?P.querySelector('#nf')?.value:'',op=keep?[...P.querySelectorAll('details')].map(d=>d.open):[];P._k=key;
+  P.classList.toggle('wide',!!S.wide[grp(v.t)]&&!S.peek);
+  P.innerHTML=({node:vNode,link:vLink,paths:vPaths,fields:vFields,calc:vCalc}[v.t])(v);
+  P.querySelectorAll('details').forEach((d,i)=>{if(op[i]!=null)d.open=op[i]});if(sc)P.querySelector('.pb').scrollTop=sc;
+  const f=P.querySelector('#nf');if(nq&&f){f.value=nq;f.dispatchEvent(new Event('input',{bubbles:true}))};syncView()}
+const frow=x=>`<li class="fr" data-n="${esc(x)}"><span class="fn">${esc(clean(x))}</span>${tag(x)}</li>`;
+function vNode(v){const id=v.id,
+  item=(n,out)=>{const on=inG(n),c=out?nf(id,n):nf(n,id);return `<li class="lr" data-n="${esc(n)}">${dot(n)}<span class="nm" title="${esc(n)}">${esc(n)}</span><i class="ct">${fld(c)}</i><button class="lnk${on?' warn':''}" data-a="${on?'rm':'add'}" data-v="${esc(n)}">${on?'Remove':'Add'}</button></li>`},
+  o=[...(S.out.get(id)||[])].sort(cmp),i=[...(S.inn.get(id)||[])].sort(cmp),m=[...(S.me.get(id)||[])].sort(cmp);/* m: fields that point back to this object */
+  return head(id,{sub:pl(S.deg.get(id),'linked object')})+`<div class="pb"><div class="acts2"><button class="pri" data-a="src" data-v="${esc(id)}">Use as source</button><button data-a="tgt" data-v="${esc(id)}">Use as target</button><button class="quiet warn" data-a="rm" data-v="${esc(id)}">Remove</button></div>
+  <div class="tb"><span class="iw"><input id="nf" placeholder="${m.length?'Filter linked objects and fields':'Filter linked objects'}" aria-label="Filter linked objects" autocomplete="off">${exBtn('nf')}</span>${TOG}</div><div id="nfe" class="note" hidden>${m.length?'No linked objects or fields match your filter.':'No linked objects match your filter.'}</div>
+  ${o.length?sec(`Links from ${esc(id)}`,o.length,`<ul>${o.map(n=>item(n,1)).join('')}</ul>`):''}${i.length?sec(`Links to ${esc(id)}`,i.length,`<ul>${i.map(n=>item(n,0)).join('')}</ul>`):''}${m.length?sec(`Fields pointing back to ${esc(id)}`,m.length,`<ul>${m.map(frow).join('')}</ul>`):''}</div>`}
+function vLink(v){const fw=fl(v.s,v.r),bw=fl(v.r,v.s),
+  L=(a,b,f)=>f.length?sec(`${esc(a)} → ${esc(b)}`,f.length,`<ul>${f.map(frow).join('')}</ul>`):'';
+  return head('Fields between objects',{sub:fld(fw.length+bw.length)+' in total'})+`<div class="pb">${route([v.s,v.r])}
+  <div class="tb"><span class="iw"><input id="nf" placeholder="Filter fields" aria-label="Filter fields" autocomplete="off">${exBtn('nf')}</span>${TOG}</div><div id="nfe" class="note" hidden>No fields match your filter.</div>
+  ${L(v.s,v.r,fw)}${L(v.r,v.s,bw)}</div>`}
+/* numbered lists shared by Find paths and Field paths */
+function plist(l,pg,k,noun,none,row){if(!l.length)return `<div class="note">${none}</div>`;pg=pgOf(pg,l.length);const a=pg*PS,b=Math.min(a+PS,l.length);
+  return pager(a,b,l.length,pg,k,noun)+`<ul class="plist">${l.slice(a,b).map((x,i)=>`<li class="pi">${row(x,a+i)}</li>`).join('')}</ul>`}
+const pth=i=>S.res.raw[i].map(j=>S.bos[j]);
+const pa=(n,meta,btns)=>`<div class="pa"><span class="ct">#${n+1}</span><div class="pr">${meta?`<span class="ct">${meta}</span>`:''}${btns}</div></div>`;
+const listPaths=()=>plist(S.pl,S.page,'pg','path',noneMsg('pf','No paths match your filter.'),(x,n)=>{const p=pth(x);
+  return route(p)+pa(n,hops(p.length-1),`<button data-a="plot" data-v="${x}">Show on graph</button><button data-a="fields" data-v="${x}">Fields</button>`)});
+const listFields=()=>plist(S.cfl,S.cp,'cpg','combination',noneMsg('cf','No field combinations match your filter.'),(x,n)=>chain(S.fc.combo(x))+pa(n,'',`<button data-a="calc" data-v="${x}">Calculated fields</button>`));
+/* searchable entries are built per path on demand, from per-object entries */
+const resPool=()=>{const r=S.res;return{length:r.raw.length,at:i=>idxJoin(r.raw[i].map(j=>S.sx[j]),i)}};
+const moreNote=r=>{if(r.why==='done')return '';const n=r.raw.length.toLocaleString(),
+  t={cap:`Stopped early at ${n} paths, the shortest ones, to keep the search quick.`,stop:`Search stopped at ${n} paths.`}[r.why];
+  return `<div class="note warn more"><span>${t}</span><button data-a="more">Keep searching</button></div>`};
+function vPaths(){const f=S.f,r=S.res;let out='<div class="note">Choose a source and a target object. Pathfinder lists every route between them, shortest first.</div>';
+  if(r){const q=r.q;
+    if(!r.raw.length)out=`<div class="note">No paths from ${esc(q.s)} to ${esc(q.t)}${q.d?` within ${pl(q.d,'level')}. Try a higher depth, clear the depth to search every length, or add more report extracts.`:'. Try adding more report extracts.'}</div>`;
+    else out=moreNote(r)+`<span class="iw"><input id="pf" autocomplete="off" placeholder="Filter paths by object name" aria-label="Filter paths" value="${esc(S.pq)}">${exBtn('pf')}</span><div id="sc">${scanRow('pf')}</div><div id="pl">${listPaths()}</div>`}
+  return head('Find paths')+`<div class="pb"><div class="frm">
+  <div class="cb"><label for="fs">Source</label><input id="fs" autocomplete="off" role="combobox" value="${esc(f.s)}" placeholder="Search objects"><ul class="sug"></ul>${exBtn('fs')}</div>
+  <button class="ib swp" data-a="swap" title="Swap source and target" aria-label="Swap source and target">${ic('swap')}</button>
+  <div class="cb"><label for="ft">Target</label><input id="ft" autocomplete="off" role="combobox" value="${esc(f.t)}" placeholder="Search objects"><ul class="sug"></ul>${exBtn('ft')}</div>
+  <div class="go"><div class="dp"><label for="fd">Max depth</label><input id="fd" type="number" min="1" step="1" inputmode="numeric" placeholder="No limit" value="${f.d||''}"></div>
+    <button class="pri" data-a="find">Find paths</button></div></div>${out}</div>`}
+function vFields(){const c=S.fc,p=S.fp;
+  return head('Field paths',{back:1,sub:hops(p.length-1)})+`<div class="pb">${route(p)}${c.exact?`<div class="note warn">${c.exact.toLocaleString()} combinations exist. Only the first ${Number.MAX_SAFE_INTEGER.toLocaleString()} can be numbered, so use the filter to narrow them down.</div>`:''}
+  <span class="iw"><input id="cf" autocomplete="off" placeholder="Filter by object or field name" aria-label="Filter field combinations" value="${esc(S.cq)}">${exBtn('cf')}</span><div id="sc">${scanRow('cf')}</div><div id="cl">${listFields()}</div></div>`}
+function vCalc(){S.cards=buildCards(S.combo,S.mode);const m=k=>`data-a="mode" data-v="${k}" class="${S.mode===k?'on':''}" aria-pressed="${S.mode===k}"`;
+  return head('Calculated fields',{back:1,sub:`${S.cards.length} to create, in this order`})+`<div class="pb">${chain(S.combo)}<div class="seg" role="group" aria-label="Calculation type"><button ${m('lrv')}>LRV + ESI</button><button ${m('ari')}>ARI</button></div>
+  <div class="note">Multi-instance fields can use either an LRV + ESI chain or an ARI. Fill in the values shown in braces.</div>
+  <div class="tb"><button class="lnk" data-a="copyall">${ic('copy')}Copy all</button></div>
+  ${S.cards.map((c,i)=>`<div class="card"><header><span class="nm mono">${esc(c.n)}</span><button class="lnk" data-a="copy" data-v="${i}">${ic('copy')}Copy</button></header><dl>${c.r.map(([k,v])=>`<dt>${esc(k)}</dt><dd class="${v[0]==='{'?'ph-val':''}">${esc(v)}</dd>`).join('')}</dl></div>`).join('')}</div>`}
+
+P.addEventListener('change',e=>{const t=e.target;if(t.classList.contains('pgi'))goPage(t.dataset.k,parseInt(t.value,10)-1);touch()});
+P.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='nf')filterRows(t.value);
+  else if(t.matches('.cb input'))soon(t,()=>fill(t.nextElementSibling,t.value,null,t.id));
+  else if(t.id==='pf'||t.id==='cf')refilterSoon(t.id,t.value);touch()});
+P.addEventListener('focusin',e=>{if(e.target.matches('.cb input')){const u=e.target.nextElementSibling;clearTimeout(u._t);fill(u,e.target.value,null,e.target.id)}});
+P.addEventListener('focusout',e=>{if(e.target.matches('.cb input')){const u=e.target.nextElementSibling;u._t=setTimeout(()=>closeSug(u),120)}});
+P.addEventListener('mousedown',e=>{if(e.target.closest('.ex,.sug'))e.preventDefault();/* keep focus in the box */
+  const li=e.target.closest('.cb .sug li[data-i]');if(li){const u=li.parentElement;u.previousElementSibling.value=u._h[+li.dataset.i];closeSug(u)}});
+P.addEventListener('scroll',e=>{if(e.target.classList?.contains('sug'))sched(e.target)},true);
+P.addEventListener('click',e=>act(e).then(touch));
+async function act(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  if(a==='close')dismiss()
+  else if(a==='wide'){const g=grp(S.view.t);S.wide[g]=!S.wide[g];S.peek=false;try{localStorage.setItem('pf-wide',JSON.stringify(S.wide))}catch{}render()}else if(a==='back'){open({t:S.view.t==='calc'?'fields':'paths'})}
+  else if(a==='ex')setExact(v)
+  else if(a==='add'){addNodes([v]);syncRows(v)}else if(a==='rm'){rmNode(v);syncRows(v)}
+  else if(a==='src'||a==='tgt'){S.f[a==='src'?'s':'t']=v;open({t:'paths'})}
+  else if(a==='swap'){readForm();[S.f.s,S.f.t]=[S.f.t,S.f.s];render()}
+  else if(a==='find'){readForm();const{s,t,d}=S.f,si=S.ix.get(s),ti=S.ix.get(t);
+    if(si==null||ti==null)return toast('Pick source and target objects from the list.');
+    if(si===ti)return toast('Source and target must be different.');
+    pauseScans();
+    const sess=newSess(fpInit(s,t,d)),acc={raw:[],n:0,L:0},why=await search(sess,CAP,acc);
+    if(!acc.raw.length&&why!=='done'){kill(sess);return toast('Search cancelled.')}
+    if(S.res)kill(S.res.sess);if(why==='done')kill(sess);
+    S.res={raw:acc.raw,why,sess:why==='done'?null:sess,q:{s,t,d}};S.pq='';S.page=0;runFilter('pf');render()}
+  else if(a==='more'){const r=S.res;if(!r||r.why==='done')return;pauseScans();
+    /* after a refresh no search is alive: start one and replay the paths already found (same order) */
+    const fresh=!r.sess,sess=r.sess||newSess(fpInit(r.q.s,r.q.t,r.q.d)),acc={raw:r.raw,n:r.raw.length,L:0},why=await search(sess,Infinity,acc,fresh?r.raw.length:0);
+    if(why==='abort'){kill(sess);return toast('Search cancelled.')}
+    r.sess=sess;r.why=why;if(why==='done'){kill(sess);r.sess=null}runFilter('pf');if(S.sc.pf)S.page=0;render()}
+  else if(a==='pg'||a==='cpg')goPage(a,+v);
+  else if(a==='plot'){const p=pth(+v),added=addNodes(p);S.route=p;S.sel=null;S.peek=true;S.auto=true;paint();render();if(!added&&!S.lp)fit();toast('Path highlighted on the graph.')}
+  else if(a==='fields'){const p=pth(+v);dropFP();S.fp=p;S.fc=fieldCombos(p);S.cfl=allHits(S.fc.pool.length);open({t:'fields'})}
+  else if(a==='calc'){S.combo=S.fc.combo(+v);open({t:'calc'})}
+  else if(a==='sstop'||a==='scont'){const k=S.view?.t==='paths'?'pf':'cf',sc=S.sc[k];if(sc){if(a==='scont')pump(sc);else sc.run=false;paintScan(sc,true)}}
+  else if(a==='tog'){P.querySelectorAll('details').forEach(d=>d.open=v==='1')}else if(a==='mode'){S.mode=v;render()}
+  else if(a==='copy'||a==='copyall'){const one=c=>c.n+'\n'+c.r.map(([k,x])=>`${k}: ${x}`).join('\n'),t=a==='copyall'?S.cards.map(one).join('\n\n'):one(S.cards[+v]);try{await navigator.clipboard.writeText(t);toast(a==='copyall'?'Copied all fields.':'Copied.')}catch{toast('Copy blocked by the browser.')}}
+}
+function readForm(){const s=$('#fs');if(!s)return;const d=parseInt($('#fd').value,10);S.f={s:s.value.trim(),t:$('#ft').value.trim(),d:d>0?d:null}}
+
+/* ---------- wiring ---------- */
+svg.on('click',()=>{if(S.view&&S.view.t!=='node'&&S.view.t!=='link')return;dismiss()});
+bPaths.onclick=()=>{if(S.sel&&!S.f.s)S.f.s=S.sel;open({t:'paths'})};
+$('#bPick').onclick=()=>fileIn.click();
+fileIn.onchange=e=>{loadFiles(e.target.files);e.target.value=''};
+bCancel.onclick=()=>stopFP&&stopFP();
+$('#exq').addEventListener('mousedown',e=>e.preventDefault());$('#exq').onclick=()=>setExact('q');
+rp.addEventListener('click',e=>{const a=e.target.closest('[data-r]')?.dataset.r;if(a==='pick'){rp.close();fileIn.click()}else if(a||e.target===rp)rp.close()});
+$('#bHelp').onclick=()=>window.open('https://github.com/sy276/pathfinder?tab=readme-ov-file#-pathfinder','_blank','noopener');
+P.addEventListener('keydown',e=>{const t=e.target,u=t.matches('.cb input')&&t.nextElementSibling;
+  if(u&&u._h?.length&&u.firstChild&&['ArrowDown','ArrowUp','PageDown','PageUp','Enter','Escape'].includes(e.key))nav(e,u,b=>{t.value=b;closeSug(u)});
+  else if(e.key==='Enter'){if(t.classList.contains('pgi'))t.blur();else if(t.closest('.frm'))P.querySelector('[data-a=find]').click()}});
+try{const t=localStorage.getItem('pf-theme');if(t)document.documentElement.dataset.theme=t}catch{}
+const syncTheme=()=>{const b=$('#bTheme');b.innerHTML=ic(dark()?'sun':'moon');b.title=dark()?'Switch to light theme':'Switch to dark theme';ndS.style('fill',d=>css(d.col));if(S.view)render()};
+$('#bTheme').onclick=()=>{const t=dark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('pf-theme',t)}catch{}syncTheme()};
+mqDark.addEventListener('change',syncTheme);syncTheme();
+const zoomBy=k=>{S.auto=false;svg.transition().duration(250).call(zoom.scaleBy,k)};
+bFit.onclick=fit;bClear.onclick=clearGraph;$('#bIn').onclick=()=>zoomBy(1.4);$('#bOut').onclick=()=>zoomBy(.7);
+const veil=on=>drop.hidden=!on;
+addEventListener('dragover',e=>{if(e.dataTransfer?.types?.includes('Files')){e.preventDefault();veil(true)}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)veil(false)});
+addEventListener('drop',e=>{e.preventDefault();veil(false);loadFiles(e.dataTransfer.files)});
+
+/* ---------- files menu: add, or remove one or all ---------- */
+const fm=$('#fmenu'),fb=$('#bLoad');let fAsk=null;/* fAsk: file awaiting remove confirmation, '*' for all */
+const sz=n=>n<1048576?`${Math.max(1,Math.round(n/1024))} KB`:`${(n/1048576).toFixed(1)} MB`,links=n=>`${n.toLocaleString()} ${n===1?'link':'links'}`;
+function renderFiles(){const n=S.files.length,c=$('#fcount');c.textContent=n;c.hidden=!n;if(fm.hidden)return;
+  const row=f=>fAsk===f.name
+      ?`<li class="fi ask"><span class="fq">Remove <b>${esc(f.name)}</b>?</span><span class="fa"><button class="lnk" data-f="no">Cancel</button><button class="lnk warn" data-f="yes" data-v="${esc(f.name)}">Remove</button></span></li>`
+      :`<li class="fi">${ic('file')}<span class="fnm"><b title="${esc(f.name)}">${esc(f.name)}</b><span>${links(f.p)} \u00b7 ${sz(f.size)}</span></span><button class="ib" data-f="ask" data-v="${esc(f.name)}" title="Remove ${esc(f.name)}" aria-label="Remove ${esc(f.name)}">${ic('clear')}</button></li>`,
+    foot=fAsk==='*'
+      ?`<div class="mf ask"><span class="fq">Remove all ${n} files?</span><span class="fa"><button class="lnk" data-f="no">Cancel</button><button class="lnk warn" data-f="all">Remove all</button></span></div>`
+      :`<div class="mf"><button class="pri" data-f="add">${ic('plus')}Add files</button>${n>1?'<button class="quiet warn" data-f="askall">Remove all</button>':''}</div>`;
+  fm.innerHTML=`<div class="mh"><b>Report extracts</b>${n?`<i class="ct">${pl(n,'file')} \u00b7 ${links(S.edges.size)}</i>`:''}</div>${n?`<ul class="fls">${S.files.map(row).join('')}</ul>`:'<p class="fempty">No files yet. Add the JSON extracts from your Pathfinder reports.</p>'}${foot}`;
+  if(!fm.contains(document.activeElement))(fm.querySelector('[data-f=no]')||fm.querySelector('button'))?.focus()}
+function openMenu(){fm.hidden=false;fb.setAttribute('aria-expanded','true');
+  const r=fb.getBoundingClientRect(),w=fm.offsetWidth;fm.style.top=r.bottom+8+'px';fm.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';renderFiles()}
+function closeMenu(){if(fm.hidden)return;fm.hidden=true;fAsk=null;fb.setAttribute('aria-expanded','false')}
+const syncFiles=()=>{if(!S.files.length)closeMenu();renderFiles()};
+async function dropFiles(names){
+  if(loading)return toast('Still reading the previous files.');
+  const all=!names||names.length>=S.files.length,gone=all?S.files.map(f=>f.name):names;
+  let saved=true;
+  await busy(all?'Removing all files...':'Removing files...',async()=>{
+    S.files=all?[]:S.files.filter(f=>!gone.includes(f.name));
+    if(canKeep){saved=await safe(db.del('files',gone));if(all){saved=await safe(db.clear('kv'))&&saved;lastS='';lastR=null;lastN=-1}}
+    if(all)resetAll();else{compose();rebuild(true)}
+    syncFiles()});
+  toast((all?'All files removed.':`Removed ${pl(gone.length,'file')}. ${pl(S.files.length,'file')} ${S.files.length===1?'remains':'remain'}.`)+(saved?'':' The saved copy could not be updated.'))}
+fb.onclick=()=>fm.hidden?openMenu():closeMenu();
+fm.addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const a=b.dataset.f,v=b.dataset.v;
+  if(a==='add'){closeMenu();fileIn.click()}
+  else if(a==='ask'||a==='askall'||a==='no'){fAsk=a==='ask'?v:a==='askall'?'*':null;renderFiles()}
+  else if(a==='yes'||a==='all'){fAsk=null;dropFiles(a==='all'?null:[v])}});
+addEventListener('pointerdown',e=>{if(!fm.hidden&&!e.target.closest('#fmenu,#bLoad'))closeMenu()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!fm.hidden){closeMenu();fb.focus()}},true);
+addEventListener('resize',closeMenu);
+
+/* ---------- restore the last session ---------- */
+function reopen(st,pr){
+  S.seeded=st?.seeded?1:0;rebuild();if(!st)return;
+  S.ex=exOf(st.ex);syncEx();
+  for(const[id,x,y,ci]of st.nodes||[])if(S.ix.has(id)&&!inG(id)&&Number.isFinite(x)&&Number.isFinite(y))put(id,x,y,CAND[ci]||nextColor(),0);
+  const on=id=>!!id&&inG(id);
+  S.sel=on(st.sel)?st.sel:null;S.route=Array.isArray(st.route)&&st.route.every(on)?st.route:null;
+  Object.assign(S.f,st.f);S.mode=st.mode==='ari'?'ari':'lrv';S.vw=st.vw||0;S.vh=st.vh||0;
+  syncLinks();draw();
+  /* Find paths results return only for the exact same files */
+  const raw=pr&&pr.sig===sig()&&S.ix.has(pr.q?.s)&&S.ix.has(pr.q?.t)?unflat(pr.pk,S.bos.length):null;
+  if(raw){S.res={raw,why:pr.why,sess:null,q:pr.q};S.pq=String(st.pq||'');runFilter('pf');S.page=S.sc.pf?0:pgOf(st.page,S.pl.length)}
+  /* field paths and the chosen combination are rebuilt from the path */
+  const fp=st.fp;
+  if(Array.isArray(fp)&&fp.length>1&&fp.every((x,i)=>S.ix.has(x)&&(!i||nf(fp[i-1],x)>0))){
+    S.fp=fp;S.fc=fieldCombos(fp);S.cq=String(st.cq||'');runFilter('cf');S.cp=S.sc.cf?0:pgOf(st.cp,S.cfl.length);
+    const c=st.combo;if(Array.isArray(c)&&c.length===2*fp.length-1&&c.every((x,i)=>i%2?S.edges.get(K(c[i-1],c[i+1]))?.has(x):x===fp[i/2]))S.combo=c}
+  let v=st.view;if(v?.t==='calc'&&!S.combo)v={t:'fields'};if(v?.t==='fields'&&!S.fc)v={t:'paths'};
+  if(v&&(v.t==='node'?inG(v.id):v.t==='link'?inG(v.s)&&inG(v.r)&&nf(v.s,v.r)+nf(v.r,v.s)>0:['paths','fields','calc'].includes(v.t)))open({t:v.t,id:v.id,s:v.s,r:v.r});
+  /* layout and camera return as saved; nothing is re-arranged */
+  clearTimeout(lt);S.lp=0;size();const{w,h}=vis(),cm=Array.isArray(st.cam)&&st.cam.length===3&&st.cam.every(Number.isFinite)&&st.cam[2]>0?st.cam:null;S.pk=pw();
+  const T=(st.auto||!Array.isArray(cm))&&S.nodes.length?camFor(w,h,S.nodes.map(n=>[n.x,n.y])):Array.isArray(cm)?d3.zoomIdentity.translate(cm[0],cm[1]).scale(cm[2]):d3.zoomIdentity;
+  svg.call(zoom.transform,T);S.auto=!!st.auto}
+(async function boot(){
+  canKeep=await db.ready();
+  if(canKeep){try{if(await db.n('files'))await busy('Restoring your session...',async()=>{
+      const all=(await db.all('files')).sort((a,b)=>a.seq-b.seq);S.files=all.filter(f=>f.n>0);
+      /* files saved with no usable rows (older versions accepted them) are discarded */
+      if(S.files.length<all.length)await safe(db.del('files',all.filter(f=>!(f.n>0)).map(f=>f.name)));
+      if(!S.files.length)return safe(db.clear('kv'));
+      S.seq=S.files.reduce((m,f)=>Math.max(m,f.seq||0),0);compose();
+      let st=null,pr=null;try{const s=await db.get('kv','state');st=s&&JSON.parse(s);pr=await db.get('kv','paths')}catch{}
+      reopen(st,pr);syncFiles()})}
+    catch{S.files=[];safe(db.clear('files'));safe(db.clear('kv'));resetAll();toast('Could not restore your last session, so Pathfinder started fresh.')}}
+  if(!S.files.length)empty.hidden=false;
+  loading=false;S.ready=true})();
+});
+</script>
 </body>
-
 </html>
