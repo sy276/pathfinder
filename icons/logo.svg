@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Pathfinder">
+  <rect width="512" height="512" fill="#fff"/>
+  <g transform="translate(71.68 71.68) scale(23.04)">
+    <path d="M2.5 13.5 14 8 5 1.7z" fill="none" stroke="#7d7d7d" stroke-width=".8"/>
+    <circle cx="2.5" cy="13.5" r="2.5" fill="#f46332"/>
+    <circle cx="5" cy="1.7" r="1.7" fill="#ff6b6b"/>
+    <circle cx="14" cy="8" r="2" fill="#ffc800"/>
+  </g>
+</svg>
