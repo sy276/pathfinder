@@ -47,7 +47,7 @@ Extract the object relationships using these reports and generate a JSON file (`
       "desc": "<string>",
       "origin": "<string>",
       "source": "<string>",
-      "dnu": "<boolean>",
+      "dnu": <boolean>,
       "usage": ["<string>"]
     }
   ]
@@ -73,6 +73,8 @@ For more guidance, read [this comment on Workday Community](https://collaborate.
 ### Run the Application
 
 Open the hosted application at [https://sy276.github.io/pathfinder/pathfinder.html](https://sy276.github.io/pathfinder/pathfinder.html), or download `pathfinder.html` directly from [GitHub](https://github.com/sy276/pathfinder/blob/main/pathfinder.html). The hosted version stays current with the latest updates and can be installed as a standalone app in supported browsers.
+
+The downloaded file needs internet access to `cdn.jsdelivr.net` to load D3.
 
 All files are parsed and stored locally in your browser and are never uploaded.
 
@@ -114,3 +116,6 @@ All files are parsed and stored locally in your browser and are never uploaded.
 ## Limitations
 
 Workday report data sources do not expose every object-to-object or object-to-field relationship. Some relationships present in the extracted metadata may not function in all Workday reporting or calculated field contexts. Treat generated paths and calculated field definitions as a starting point and verify them in your tenant.
+
+## Third-Party Software
+Pathfinder uses [D3.js](https://d3js.org/) (ISC license), loaded from jsDelivr.
