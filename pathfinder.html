@@ -229,7 +229,8 @@ button.ex[aria-pressed=true]{color:var(--acc);background:var(--acc-soft);border-
 .pgj{display:flex;align-items:center;gap:6px;margin:0 6px;font-weight:400;white-space:nowrap}
 input.pgi{width:56px;height:28px;padding:0 6px;text-align:center;appearance:textfield}
 input.pgi::-webkit-inner-spin-button,input.pgi::-webkit-outer-spin-button{appearance:none;margin:0}
-@media(max-width:640px){.search .sug li{grid-template-columns:10px minmax(0,1fr) auto}.search .sug .ct{display:none}}
+@media(max-width:640px){.search .sug li{grid-template-columns:10px minmax(0,1fr) auto}.search .sug .ct{display:none}.search .sug .lnk{width:56px}.search .sug li{column-gap:8px}}
+@media(max-height:500px){#set .rl,#set .bd{display:none}#set .rh{grid-template-columns:minmax(0,1fr) auto;padding-block:8px}}
 #nograph{position:fixed;inset:var(--top) 0 0 0;z-index:1;display:grid;place-items:center;padding:24px calc(24px + var(--pw,0px)) 24px 24px;text-align:center;color:var(--mute);pointer-events:none}
 #bClear:hover{color:var(--bad)}
 /* files menu */
@@ -255,7 +256,8 @@ input.pgi::-webkit-inner-spin-button,input.pgi::-webkit-outer-spin-button{appear
 #rpt{--cols:1;width:min(max(540px,calc(var(--cols)*372px + (var(--cols) - 1)*10px + 52px)),1280px,calc(100vw - 24px));max-width:none;max-height:min(88dvh,900px);padding:0;border:0;border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:var(--float);overflow:hidden}
 #rpt[open]{display:flex;flex-direction:column}
 #rpt::backdrop{background:rgba(13,17,23,.42)}
-.rp{display:flex;flex-direction:column;flex:1;min-height:0}
+/* content-sized and shrinkable, so the footer stays on screen and only .rbd scrolls (iOS Safari) */
+.rp{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;max-height:inherit}
 .rh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;padding:20px 14px 14px 22px}
 .bd{display:grid;place-items:center;width:38px;height:38px;border-radius:50%}.bd .i{width:20px;height:20px}
 .bd.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
@@ -263,7 +265,7 @@ input.pgi::-webkit-inner-spin-button,input.pgi::-webkit-outer-spin-button{appear
 .bd.info{color:var(--acc);background:var(--acc-soft)}
 .rh h2{margin:2px 0 0;font-size:17px;font-weight:650;letter-spacing:-.01em}
 .rl{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--mute)}
-.rbd{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 22px 18px}
+.rbd{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 22px 18px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:0 0 14px}
 .stats div{padding:10px;border-radius:10px;background:var(--sunk)}
 .stats b{display:block;font-size:20px;font-weight:650;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
@@ -314,7 +316,7 @@ button.swt[aria-checked=true],button.swt[aria-checked=true]:hover{background:var
 .sbh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px;padding:8px 8px 6px 14px}.sbh b{flex:1;min-width:0;font-weight:650}.sba{display:flex}
 .sbx .sd{margin:0;padding:0 14px 14px;font-size:13px;line-height:1.5;color:var(--mute)}
 .sbx .iw{margin:0 10px 6px}
-.opts{margin:0;padding:2px 6px 6px;list-style:none;max-height:min(34vh,300px);overflow:auto;overscroll-behavior:contain}
+.opts{margin:0;padding:2px 6px 6px;list-style:none;max-height:min(34vh,300px);overflow:auto}/* a swipe past the end scrolls the dialog */
 .ck{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:32px;margin:0;padding:3px 8px;border-radius:6px;font-size:14px;font-weight:450;color:var(--ink);cursor:pointer}
 .ck:hover{background:var(--sunk)}
 .ck input{appearance:auto;width:16px;height:16px;margin:0;padding:0;border:0;background:none;accent-color:var(--acc);cursor:pointer}
