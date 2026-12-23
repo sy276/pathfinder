@@ -47,7 +47,7 @@ Extract the object relationships using these reports and generate a JSON file (`
       "desc": "<string>",
       "origin": "<string>",
       "source": "<string>",
-      "dnu": <boolean>,
+      "dnu": false,
       "usage": ["<string>"]
     }
   ]
