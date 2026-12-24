@@ -23,7 +23,7 @@ To use Pathfinder, you must have the object relationships file ready. For a quic
 | Classes | Classes | Class, Instance ID, Superclasses, Class Fields |
 | Data Sources | All Data Sources | Data Source, Instance ID, BO, Fields |
 
-Extract the object relationships using these reports and generate a JSON file (`.json` or gzip-compressed `.json.gz`) conforming to the following specification:
+Extract the object relationships using these reports and generate a JSON file (`.json`, gzip-compressed `.json.gz`, or packaged in a `.zip` archive) conforming to the following specification:
 
 ```json
 {
@@ -72,16 +72,14 @@ For more guidance, read [this comment on Workday Community](https://collaborate.
 
 ### Run the Application
 
-Open the hosted application at [https://sy276.github.io/pathfinder/pathfinder.html](https://sy276.github.io/pathfinder/pathfinder.html), or download `pathfinder.html` directly from [GitHub](https://github.com/sy276/pathfinder/blob/main/pathfinder.html). The hosted version stays current with the latest updates and can be installed as a standalone app in supported browsers.
-
-The downloaded file needs internet access to `cdn.jsdelivr.net` to load D3.
+Open the hosted application at [https://sy276.github.io/pathfinder/pathfinder.html](https://sy276.github.io/pathfinder/pathfinder.html). The hosted version stays current with the latest updates and can be installed as a standalone app in supported browsers.
 
 All files are parsed and stored locally in your browser and are never uploaded.
 
 ## User Guide
 
 ### Files
-* Add one or more `.json.gz` or `.json` input files by clicking **Choose files** or dragging and dropping them onto the page.
+* Add one or more `.json.gz`, `.json`, or `.zip` input files by clicking **Choose files** or dragging and dropping them onto the page.
 * Loaded files and session state are saved in your browser across refreshes. Use the **Files** menu in the top bar to add files or remove individual or all loaded files.
 * Unusable files, skipped rows, and unmatched links are summarized in a load report.
 
@@ -93,10 +91,12 @@ All files are parsed and stored locally in your browser and are never uploaded.
   * **Spread:** Arranges objects freely using a force-directed layout to minimize link crossings.
 * In **Ring** and **Spread** views, drag objects to reposition them, pan and zoom freely, or use **Tidy and fit** to re-arrange and fit the graph to the screen. Use **Clear graph** to empty the canvas.
 * Click an object (or a Matrix header) to inspect its outgoing links, incoming links, and self-referencing fields, add or remove linked objects, or set it as a path **Source** or **Target**.
-* Click a link (or a split cell in Matrix view) to list the connecting fields, including Instance IDs, type tags (`Single`, `Multi`, `Self`), and descriptions.
+* Click a link (or a split cell in Matrix view) to list the connecting fields, including Instance IDs, type tags (`Single`, `Multi`, `Self`), and descriptions. Click **More** on any field to view its full metadata and associated business objects.
 
 ### Search and Filters
-* Use the top search bar (shortcut: `/`) to find business objects by name and **Add**, **Locate**, or **Remove** them on the graph. Search tolerates typos and initials.
+* Use the top search bar (shortcut: `/`) to search both **Business objects** and **Fields** by name in collapsible result sections. Search tolerates typos and initials.
+  * **Business objects:** **Add**, **Locate**, or **Remove** objects on the graph.
+  * **Fields:** **Open** the field details panel to inspect its metadata and add or remove its associated **Business objects** and **Related business objects** on the graph.
 * Click **ab** inside any search or filter input to toggle exact match (whole words, in order).
 
 ### Finding Paths and Calculated Fields

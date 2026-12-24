@@ -295,7 +295,14 @@ input.pgi::-webkit-inner-spin-button,input.pgi::-webkit-outer-spin-button{appear
 .fx p{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:1.45;color:var(--mute)}
 .fx button{display:none;flex:none;height:auto;padding:0;border:0;background:none;font-size:12.5px;line-height:1.45;font-weight:500;color:var(--acc)}
 .fx button:hover{background:none;text-decoration:none;opacity:.75}
-.fx.mr button,.fx.open button{display:inline}
+.fx.mr button,.fx.open button,.fx.go button{display:inline}
+.sug li.sh,.search .sug li.sh{display:flex;align-items:center;gap:8px;height:32px;z-index:2;font-size:12.5px;font-weight:600;color:var(--ink);border-top:1px solid var(--line);cursor:pointer}
+.search .sug li.sh.on{background:var(--sunk)}
+.search #sug{padding-bottom:0}.search .sug .sh .ct{display:inline}
+.sh .cv{margin-left:auto;color:var(--mute);transition:transform .15s}.sh.open .cv{transform:rotate(180deg)}
+.search .sug li[data-i]:has(>.bc:first-child){display:flex}.sug li[data-i]>.bc:first-child{flex:1;min-width:0}
+.sug li.none,.search .sug li.none{display:block;height:36px;line-height:36px;color:var(--mute);cursor:default}
+.fdl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0 0 14px}.fdl dt{color:var(--mute)}.fdl dd{margin:0;overflow-wrap:anywhere}
 .fx.open{display:block}.fx.open p{display:inline;white-space:normal;overflow:visible;overflow-wrap:anywhere}.fx.open button{margin-left:8px}
 .fx:not(.open) .b,.fx.open .a{display:none}
 /* settings dialog: cards flow into balanced columns */
@@ -365,7 +372,7 @@ button.swt[aria-checked=true],button.swt[aria-checked=true]:hover{background:var
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-search" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></symbol><symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol><symbol id="i-minus" viewBox="0 0 20 20"><path d="M4 10h12"/></symbol><symbol id="i-fit" viewBox="0 0 20 20"><path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4"/></symbol><symbol id="i-close" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></symbol><symbol id="i-back" viewBox="0 0 20 20"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16"/></symbol><symbol id="i-chev" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></symbol><symbol id="i-expand" viewBox="0 0 20 20"><path d="M11 4h5v5M9 16H4v-5M16 4l-5.5 5.5M4 16l5.5-5.5"/></symbol><symbol id="i-shrink" viewBox="0 0 20 20"><path d="M16 9h-5V4M4 11h5v5M11 9l5-5M9 11l-5 5"/></symbol><symbol id="i-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></symbol><symbol id="i-moon" viewBox="0 0 20 20"><path d="M16.5 11.6A6.8 6.8 0 0 1 8.4 3.5a6.8 6.8 0 1 0 8.1 8.1z"/></symbol><symbol id="i-help" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M7.9 8a2.2 2.2 0 1 1 3.3 1.9c-.8.5-1.2.9-1.2 1.8M10 14.2v.1"/></symbol><symbol id="i-upload" viewBox="0 0 20 20"><path d="M10 13V4M6.5 7.5 10 4l3.5 3.5M4 13v2.5h12V13"/></symbol><symbol id="i-swap" viewBox="0 0 20 20"><path d="M4 7h11l-3-3M16 13H5l3 3"/></symbol><symbol id="i-copy" viewBox="0 0 20 20"><rect x="7" y="7" width="9" height="9" rx="1.8"/><path d="M13 7V5a1.8 1.8 0 0 0-1.8-1.8H5A1.8 1.8 0 0 0 3.2 5v6.2A1.8 1.8 0 0 0 5 13h2"/></symbol><symbol id="i-route" viewBox="0 0 20 20"><circle cx="5" cy="15.5" r="1.8"/><circle cx="15" cy="4.5" r="1.8"/><path d="M6.8 15.5H11a2.5 2.5 0 0 0 0-5H9a2.5 2.5 0 0 1 0-5h4.2"/></symbol><symbol id="i-prev" viewBox="0 0 20 20"><path d="m12 5-5 5 5 5"/></symbol><symbol id="i-first" viewBox="0 0 20 20"><path d="m11 5-5 5 5 5M16 5l-5 5 5 5"/></symbol><symbol id="i-last" viewBox="0 0 20 20"><path d="m9 5 5 5-5 5M4 5l5 5-5 5"/></symbol><symbol id="i-clear" viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M6 6l.7 10h6.6L14 6M8.5 9v4M11.5 9v4"/></symbol><symbol id="i-down" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></symbol><symbol id="i-file" viewBox="0 0 20 20"><path d="M6 3h5.5L15 6.5V16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M11 3v4h4"/></symbol><symbol id="i-info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9.2v4.3M10 6.6v.1"/></symbol><symbol id="i-alert" viewBox="0 0 20 20"><path d="M10 3.4 2.9 16h14.2z"/><path d="M10 8.4v3.5M10 14.1v.1"/></symbol><symbol id="i-both" viewBox="0 0 26 20"><path d="M8.5 5 3.5 10l5 5M17.5 5l5 5-5 5"/></symbol><symbol id="i-sliders" viewBox="0 0 20 20"><path d="M3.5 6h6.5M15 6h1.5M3.5 14h1.5M10 14h6.5"/><circle cx="12.5" cy="6" r="2.2"/><circle cx="7.5" cy="14" r="2.2"/></symbol><symbol id="i-spread" viewBox="0 0 20 20"><circle cx="5" cy="14.5" r="2"/><circle cx="15" cy="14.5" r="2"/><circle cx="10" cy="5" r="2"/><path d="m6.2 12.8 2.6-6M13.8 12.8l-2.6-6M7.2 14.5h5.6"/></symbol><symbol id="i-ring" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.4"/><circle cx="10" cy="3.6" r="1.7"/><circle cx="15.5" cy="13.2" r="1.7"/><circle cx="4.5" cy="13.2" r="1.7"/></symbol><symbol id="i-grid" viewBox="0 0 20 20"><rect x="3.5" y="3.5" width="13" height="13" rx="2"/><path d="M3.5 8h13M3.5 12h13M8 3.5v13M12 3.5v13"/></symbol></defs></svg>
 <header class="top">
   <div class="brand"><svg width="24" height="24" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5 14 8 5 1.7z" fill="none" stroke="#7d7d7d" stroke-width=".8"/><circle cx="2.5" cy="13.5" r="2.5" fill="#f46332"/><circle cx="5" cy="1.7" r="1.7" fill="#ff6b6b"/><circle cx="14" cy="8" r="2" fill="#ffc800"/></svg><span>Pathfinder</span></div>
-  <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" autocomplete="off" placeholder="Search business objects" aria-label="Search business objects" role="combobox" aria-expanded="false" aria-controls="sug"><kbd>/</kbd><button type="button" id="exq" class="ex" data-v="q" aria-pressed="false" title="Exact match: whole words, in order" aria-label="Exact match">ab</button><ul id="sug" class="sug" role="listbox"></ul></div>
+  <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" autocomplete="off" placeholder="Search business objects and fields" aria-label="Search business objects and fields" role="combobox" aria-expanded="false" aria-controls="sug"><kbd>/</kbd><button type="button" id="exq" class="ex" data-v="q" aria-pressed="false" title="Exact match: whole words, in order" aria-label="Exact match">ab</button><ul id="sug" class="sug" role="listbox"></ul></div>
   <div class="acts">
     <button id="bPaths" class="pri" disabled title="Find paths" aria-label="Find paths"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg><span class="lbl">Find paths</span></button>
     <button id="bLoad" title="Add or remove files" aria-label="Files" aria-haspopup="dialog" aria-expanded="false" aria-controls="fmenu"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Files</span><i class="cnt" id="fcount" hidden></i><svg class="i chv" aria-hidden="true"><use href="#i-down"/></svg></button>
@@ -1365,6 +1372,8 @@ const Model = (() => {
     fileSeq: 0,
     objectIds: [],
     objectEntries: [],
+    fieldLinks: new Map() /* field id -> {bo, rbo} */,
+    fieldList: null,
     indexOf: new Map(),
     alphaRank: new Int32Array(0),
     outOffsets: null,
@@ -1486,6 +1495,7 @@ const Model = (() => {
       model.incoming,
       model.degree,
       model.selfFields,
+      model.fieldLinks,
     ])
       m.clear();
     model.unmatched = {objects: 0, fields: 0};
@@ -1501,6 +1511,7 @@ const Model = (() => {
           id: s[fd[i]],
           name: s[fd[i + 1]],
           t: fieldTypeCode(type),
+          type,
           d: opt(i + 3),
           origin: opt(i + 4),
           source: opt(i + 5),
@@ -1531,6 +1542,10 @@ const Model = (() => {
           continue;
         }
         if (!d.on) continue; /* left out by the settings */
+        let l = model.fieldLinks.get(x);
+        if (!l) model.fieldLinks.set(x, (l = {bo: new Set(), rbo: new Set()}));
+        l.bo.add(b);
+        l.rbo.add(r);
         if (b === r) {
           setFor(model.selfFields, b).add(x);
           continue;
@@ -1567,6 +1582,7 @@ const Model = (() => {
     model.objectEntries = model.objectIds.map(n =>
       searchEntry(labelOf(n), n, model.degree.get(n), n)
     );
+    model.fieldList = null;
   }
   /* a repeated name gets a number, "Supplier (1)", in ID order */
   function assignLabels() {
@@ -1618,6 +1634,9 @@ const Model = (() => {
     if (!e) model.fieldEntries.set(id, (e = searchEntry(fieldNameOf(id), id, 0, id)));
     return e;
   };
+  /* sorted and tokenized on first use, not at every load */
+  const fieldList = () =>
+    (model.fieldList ??= [...model.fieldLinks.keys()].sort(byFieldName).map(fieldEntry));
   return {
     LISTS,
     MULTI_INSTANCE,
@@ -1628,6 +1647,7 @@ const Model = (() => {
     emptySettings,
     fieldCount,
     fieldEntry,
+    fieldList,
     fieldNameOf,
     fieldsBetween,
     labelOf,
@@ -1861,6 +1881,7 @@ addEventListener('DOMContentLoaded', () => {
     emptySettings,
     fieldCount,
     fieldEntry,
+    fieldList,
     fieldNameOf,
     fieldsBetween,
     labelOf,
@@ -1951,7 +1972,7 @@ addEventListener('DOMContentLoaded', () => {
     select('#empty h1').textContent = 'Add your files to see how objects connect';
   /* no drag and drop on touch screens */
 
-  const panelGroup = t => (t === 'node' || t === 'link' ? 'i' : 'p');
+  const panelGroup = t => (t === 'node' || t === 'link' || t === 'field' ? 'i' : 'p');
   Object.assign(ui.panelWide, store.getJSON('pf-wide', {}));
   const savedLayout = store.get('pf-lay');
   ui.layoutMode = ['force', 'matrix'].includes(savedLayout) ? savedLayout : 'ring';
@@ -2357,7 +2378,8 @@ addEventListener('DOMContentLoaded', () => {
       resetView(); /* links may have changed too; an arrangement made by hand is kept unless objects came or went */
     const v = ui.view;
     if (!v) return;
-    if (shrunk && [v.id, v.s, v.r].some(dead)) closePanel();
+    if ((shrunk && [v.id, v.s, v.r].some(dead)) || (v.t === 'field' && !model.fieldLinks.has(v.f)))
+      closePanel();
     else if (shrunk && (v.t === 'fields' || v.t === 'calc')) openPanel({t: 'paths'});
     else if (v.t !== 'fields' && v.t !== 'calc') render();
   }
@@ -2388,7 +2410,7 @@ addEventListener('DOMContentLoaded', () => {
       }),
       sel: ui.selected,
       route: ui.route,
-      view: v && {t: v.t, id: v.id, s: v.s, r: v.r},
+      view: v && {t: v.t, id: v.id, s: v.s, r: v.r, f: v.f, from: v.from},
       f: finder.form,
       mode: finder.mode,
       ex: finder.exact,
@@ -3576,7 +3598,7 @@ addEventListener('DOMContentLoaded', () => {
     if (!ui.nodes.length) return;
     const ids = ui.nodes.map(n => n.id);
     wipeGraph();
-    if (ui.view && (ui.view.t === 'node' || ui.view.t === 'link')) closePanel();
+    if (ui.view && panelGroup(ui.view.t) === 'i') closePanel();
     svg.transition().duration(motion(300)).call(zoom.transform, d3.zoomIdentity);
     toast('Graph cleared.', '', {label: 'Undo', run: () => addNodes(ids)});
   }
@@ -3810,18 +3832,32 @@ addEventListener('DOMContentLoaded', () => {
 
   const ROW_HEIGHT = 36,
     CAPTION_HEIGHT = 26,
+    SECTION_HEIGHT = 32,
     ROW_BUFFER = 6;
   let suggestCount = 0;
   const nextFrame = (el, fn) => {
     cancelAnimationFrame(el._q);
     el._q = requestAnimationFrame(fn);
   };
+  /* top search only: two headers, at most one section open */
+  const sectionHead = (ul, k, top) =>
+    `<li id="${ul.id}-${k}" class="cap sh${ul._sec === k ? ' open' : ''}${ul._i === k ? ' on' : ''}" data-sec="${k}" role="button" aria-expanded="${ul._sec === k}" style="${top == null ? 'top:auto;bottom:0' : `top:${top}px`}">${k === 'b' ? 'Business objects' : 'Fields'}<i class="ct">${ul._n[k].toLocaleString()}</i>${icon('down', 'cv')}</li>`;
+  const fieldHit = (id, hl) =>
+    `<span class="bc" title="${esc(fieldNameOf(id))} \u00b7 ${esc(id)}"><span class="n">${hl(fieldNameOf(id))}</span><small class="id">${esc(id)}</small></span>${typeTag(id)}<button class="lnk">Open</button>`;
   function fillSuggestions(ul, qs, extra, id) {
     const ex = !!finder.exact[id],
-      r = rank(qs, model.objectEntries, {exact: ex}),
+      main = ul.id === 'sug',
+      fields = main && ul._sec === 'f',
+      r = main && !ul._sec ? {hits: [], tk: tokenize(qs)} : rank(qs, fields ? fieldList() : model.objectEntries, {exact: ex}),
       n = r.hits.length;
+    if (main) {
+      ul._n = {b: '\u2026', f: '\u2026'};
+      if (ul._sec) ul._n[ul._sec] = n;
+    }
+    ul._top = main ? SECTION_HEIGHT * (fields ? 2 : 1) : CAPTION_HEIGHT;
+    ul._bot = main && !fields ? SECTION_HEIGHT : 0;
     ul._h = r.hits;
-    ul._i = 0;
+    ul._i = n || !main ? 0 : 'b';
     ul._x = extra;
     ul._hl = highlighter(r.tk, ex);
     ul._q = r.tk.length > 0;
@@ -3831,13 +3867,37 @@ addEventListener('DOMContentLoaded', () => {
       ? `${n.toLocaleString()} ${n === 1 ? 'match' : 'matches'}${ex ? ' \u00b7 exact' : ''}`
       : `All ${n.toLocaleString()} objects`;
     paintSuggestions(ul);
+    if (main) countSections(ul, qs, ex);
+  }
+  /* header counts of closed sections, in slices so typing never waits on them */
+  async function countSections(ul, qs, exact) {
+    const run = (ul._g = {}),
+      all = !tokenize(qs).length;
+    for (const k of ['b', 'f']) {
+      if (k === ul._sec) continue;
+      let c = k === 'b' ? model.objectEntries.length : model.fieldLinks.size;
+      if (!all) {
+        const pool = k === 'b' ? model.objectEntries : fieldList();
+        c = 0;
+        for (let from = 0; from < pool.length; from += SYNC_FILTER_MAX) {
+          if (from) await yieldToEventLoop();
+          if (ul._g !== run) return;
+          const to = Math.min(pool.length, from + SYNC_FILTER_MAX);
+          c += filterAll(qs, pool, {exact, from, to}).length;
+        }
+      }
+      ul._n[k] = c;
+      paintSuggestions(ul, true);
+    }
   }
   function paintSuggestions(ul, force) {
     const h = ul._h;
     if (!h) return;
     const n = h.length,
       inp = ul.id === 'sug' ? searchInput : ul.previousElementSibling;
-    if (!n) {
+    const main = ul.id === 'sug',
+      fields = main && ul._sec === 'f';
+    if (!n && (!main || !model.objectEntries.length)) {
       ul._r = null;
       ul.innerHTML = !model.objectEntries.length
         ? '<li class="cap" role="presentation">No business objects yet. Add your files first.</li>'
@@ -3847,7 +3907,7 @@ addEventListener('DOMContentLoaded', () => {
       inp?.removeAttribute('aria-activedescendant');
       return;
     }
-    const top = Math.max(0, ul.scrollTop - CAPTION_HEIGHT),
+    const top = Math.max(0, ul.scrollTop - ul._top),
       a = Math.max(0, Math.floor(top / ROW_HEIGHT) - ROW_BUFFER),
       b = Math.min(n, Math.ceil((top + Math.max(ul.clientHeight, 480)) / ROW_HEIGHT) + ROW_BUFFER);
     if (!force && ul._r && ul._r[0] === a && ul._r[1] === b) return;
@@ -3855,9 +3915,16 @@ addEventListener('DOMContentLoaded', () => {
     const pre = ul._id || (ul._id = ul.id || 'sg' + ++suggestCount);
     let rows = '';
     for (let i = a; i < b; i++)
-      rows += `<li role="option" id="${pre}-${i}" data-i="${i}" aria-posinset="${i + 1}" aria-setsize="${n}"${i === ul._i ? ' class="on" aria-selected="true"' : ''}>${colorDot(h[i])}${objectCell(h[i], ul._hl)}${ul._x ? ul._x(h[i]) : ''}</li>`;
-    ul.innerHTML = `<li class="cap" role="presentation">${ul._cap}</li><li class="sp" role="presentation" style="height:${a * ROW_HEIGHT}px"></li>${rows}<li class="sp" role="presentation" style="height:${(n - b) * ROW_HEIGHT}px"></li>`;
-    inp?.setAttribute('aria-activedescendant', `${pre}-${ul._i}`);
+      rows += `<li role="option" id="${pre}-${i}" data-i="${i}" aria-posinset="${i + 1}" aria-setsize="${n}"${i === ul._i ? ' class="on" aria-selected="true"' : ''}>${fields ? fieldHit(h[i], ul._hl) : colorDot(h[i]) + objectCell(h[i], ul._hl) + (ul._x ? ul._x(h[i]) : '')}</li>`;
+    const body = `<li class="sp" role="presentation" style="height:${a * ROW_HEIGHT}px"></li>${rows}<li class="sp" role="presentation" style="height:${(n - b) * ROW_HEIGHT}px"></li>`,
+      none = `<li class="none" role="presentation">No ${fields ? 'fields' : 'business objects'} match</li>`;
+    ul.innerHTML = !main
+      ? `<li class="cap" role="presentation">${ul._cap}</li>${body}`
+      : fields
+        ? sectionHead(ul, 'b', 0) + sectionHead(ul, 'f', SECTION_HEIGHT) + (n ? body : none)
+        : sectionHead(ul, 'b', 0) + (ul._sec ? (n ? body : none) : '') + sectionHead(ul, 'f');
+    if (n || typeof ul._i === 'string') inp?.setAttribute('aria-activedescendant', `${pre}-${ul._i}`);
+    else inp?.removeAttribute('aria-activedescendant');
   }
   const scheduleSuggestions = ul => {
     if (!ul._f)
@@ -3868,7 +3935,7 @@ addEventListener('DOMContentLoaded', () => {
   };
   function closeSuggestions(ul) {
     ul.innerHTML = '';
-    ul._r = null;
+    ul._r = ul._g = null;
     if (ul.id === 'sug') searchInput.setAttribute('aria-expanded', 'false');
     (ul.id === 'sug' ? searchInput : ul.previousElementSibling)?.removeAttribute(
       'aria-activedescendant'
@@ -3878,9 +3945,9 @@ addEventListener('DOMContentLoaded', () => {
 
   function setActiveRow(ul, i) {
     ul._i = i;
-    const t = CAPTION_HEIGHT + i * ROW_HEIGHT,
-      h = ul.clientHeight;
-    if (t - CAPTION_HEIGHT < ul.scrollTop) ul.scrollTop = t - CAPTION_HEIGHT;
+    const t = ul._top + i * ROW_HEIGHT,
+      h = ul.clientHeight - ul._bot;
+    if (t - ul._top < ul.scrollTop) ul.scrollTop = t - ul._top;
     else if (t + ROW_HEIGHT > ul.scrollTop + h) ul.scrollTop = t + ROW_HEIGHT - h;
     paintSuggestions(ul, true);
   }
@@ -3919,27 +3986,50 @@ addEventListener('DOMContentLoaded', () => {
       );
   function navigateList(e, ul, pk) {
     const n = ul._h?.length,
-      k = e.key;
-    if (!n || !ul.firstChild) return;
-    const page = Math.max(1, Math.floor((ul.clientHeight - CAPTION_HEIGHT) / ROW_HEIGHT));
+      k = e.key,
+      heads = ul.id === 'sug' && model.objectEntries.length > 0;
+    if ((!n && !heads) || !ul.firstChild) {
+      if (k === 'Escape') closeSuggestions(ul);
+      return;
+    }
+    const page = Math.max(1, Math.floor((ul.clientHeight - ul._top - ul._bot) / ROW_HEIGHT));
     if (k === 'ArrowDown' || k === 'ArrowUp') {
       e.preventDefault();
-      setActiveRow(ul, (ul._i + (k === 'ArrowDown' ? 1 : -1) + n) % n);
+      const step = k === 'ArrowDown' ? 1 : -1;
+      if (!heads) return setActiveRow(ul, (ul._i + step + n) % n);
+      /* the two section headers are stops too, in the order shown */
+      const first = ul._sec === 'f' ? 2 : 1,
+        fAt = ul._sec === 'f' ? 1 : n + 1,
+        at = ul._i === 'b' ? 0 : ul._i === 'f' ? fAt : ul._i + first,
+        to = (at + step + n + 2) % (n + 2);
+      if (to && to !== fAt) return setActiveRow(ul, to - first);
+      ul._i = to ? 'f' : 'b';
+      paintSuggestions(ul, true);
     } else if (k === 'PageDown' || k === 'PageUp') {
       e.preventDefault();
-      setActiveRow(ul, Math.max(0, Math.min(n - 1, ul._i + (k === 'PageDown' ? page : -page))));
+      if (n)
+        setActiveRow(ul, Math.max(0, Math.min(n - 1, (+ul._i || 0) + (k === 'PageDown' ? page : -page))));
     } else if (k === 'Enter') {
       e.preventDefault();
-      pk(ul._h[ul._i]);
+      const sec = ul._i;
+      if (typeof sec !== 'string') return n && pk(ul._h[sec]);
+      toggleSection(sec);
+      ul._i = sec;
+      paintSuggestions(ul, true);
     } else if (k === 'Escape') closeSuggestions(ul);
   }
   const searchInput = select('#q'),
     suggestList = select('#sug');
+  suggestList._sec = 'b';
   const linkCountCell = b =>
     `<i class="ct">${plural(model.degree.get(b), 'link')}</i><span class="act">${onGraph(b) ? '<button data-s="loc" class="lnk">Locate</button><button data-s="rm" class="lnk warn">Remove</button>' : '<button data-s="add" class="lnk">Add</button>'}</span>`;
   const renderSuggestions = () => {
     fillSuggestions(suggestList, searchInput.value, linkCountCell, 'q');
-    searchInput.setAttribute('aria-expanded', !!suggestList._h.length);
+    searchInput.setAttribute('aria-expanded', !!suggestList.firstChild);
+  };
+  const toggleSection = sec => {
+    suggestList._sec = suggestList._sec === sec ? '' : sec;
+    renderSuggestions();
   };
   /* phones: the panel would hide the graph, so the object is only highlighted and pulsed */
 
@@ -3957,8 +4047,10 @@ addEventListener('DOMContentLoaded', () => {
     }
     if (!add) locate(b);
   }
-  function chooseObject(b) {
-    revealObject(b);
+  const openField = (f, from) => openPanel({t: 'field', f, from});
+  function chooseResult(b) {
+    if (suggestList._sec === 'f') openField(b);
+    else revealObject(b);
     searchInput.value = '';
     closeSuggestions(suggestList);
     searchInput.blur();
@@ -3973,12 +4065,14 @@ addEventListener('DOMContentLoaded', () => {
       searchInput.value = '';
       closeSuggestions(suggestList);
       searchInput.blur();
-    } else navigateList(e, suggestList, chooseObject);
+    } else navigateList(e, suggestList, chooseResult);
   });
   /* mousedown keeps focus in the box so the scrollbar and buttons keep the list open */
 
   suggestList.addEventListener('mousedown', e => {
     e.preventDefault();
+    const sec = e.target.closest('li[data-sec]')?.dataset.sec;
+    if (sec) return toggleSection(sec);
     const li = e.target.closest('li[data-i]');
     if (!li) return;
     const b = suggestList._h[+li.dataset.i],
@@ -3990,7 +4084,7 @@ addEventListener('DOMContentLoaded', () => {
     } else if (a === 'loc') {
       revealObject(b);
       searchInput.blur();
-    } else chooseObject(b);
+    } else chooseResult(b);
   });
   suggestList.addEventListener('scroll', () => scheduleSuggestions(suggestList));
   searchInput.addEventListener('blur', () => {
@@ -4219,6 +4313,7 @@ addEventListener('DOMContentLoaded', () => {
   };
   /* ---------- panel ---------- */
 
+  const linked = (s, r) => onGraph(s) && onGraph(r) && fieldCount(s, r) + fieldCount(r, s) > 0;
   function openPanel(v) {
     ui.view = v;
     ui.peek = false;
@@ -4268,7 +4363,7 @@ addEventListener('DOMContentLoaded', () => {
   const panelHead = (t, o = {}) => {
     const w = panel.classList.contains('wide'),
       l = w ? 'Collapse panel' : 'Expand panel',
-      h = `<h2 title="${esc(t)}">${o.id ? labelHtml(o.id) : esc(t)}</h2>`;
+      h = `<h2 title="${esc(t)}">${o.id && !o.field ? labelHtml(o.id) : esc(t)}</h2>`;
     return `<div class="ph">${o.back ? `<button class="ib" data-a="back" title="Back" aria-label="Back">${icon('back')}</button>` : ''}<div class="ttl">${o.id ? `<div class="th">${h}<span class="id">${esc(o.id)}</span></div>` : h}${o.sub ? `<p>${esc(o.sub)}</p>` : ''}</div><button class="ib" data-a="wide" title="${l}" aria-label="${l}">${icon(w ? 'shrink' : 'expand')}</button><button class="ib" data-a="close" title="Close" aria-label="Close panel">${icon('close')}</button></div>`;
   };
   const section = (t, n, body) =>
@@ -4402,7 +4497,7 @@ addEventListener('DOMContentLoaded', () => {
     hideTip();
     if (!fresh && panel._k && panel.querySelector('#fs'))
       readForm(); /* typed form values survive a redraw */
-    const key = v.t + (v.id || (v.s || '') + '>' + (v.r || '')),
+    const key = v.t + (v.id || v.f || (v.s || '') + '>' + (v.r || '')),
       keep = panel._k === key,
       sc = keep ? panel.querySelector('.pb')?.scrollTop : 0,
       nq = keep ? panel.querySelector('#nf')?.value : '',
@@ -4413,6 +4508,7 @@ addEventListener('DOMContentLoaded', () => {
     panel.innerHTML = {
       node: nodeView,
       link: linkView,
+      field: fieldView,
       paths: pathsView,
       fields: fieldsView,
       calc: calcView,
@@ -4432,13 +4528,13 @@ addEventListener('DOMContentLoaded', () => {
   }
   /* A field, written once: name, DNU and ID, then a one-line description; type tag at the right */
 
-  const fieldDetail = (x, short) => {
+  const fieldDetail = (x, short, go) => {
     const d = model.fields.get(x),
       ds = short ? '' : d?.d || '';
     return (
       `<div class="fd"${short && d?.d ? ` title="${esc(d.d)}"` : ''}><div class="fh"><span class="fn">${esc(fieldNameOf(x))}</span>${d?.dnu ? '<i class="dn" title="Do not use">DNU</i>' : ''}<small class="id">${esc(x)}</small></div>` +
-      (ds
-        ? `<div class="fx"><p>${esc(ds)}</p><button data-a="fx"><span class="a">More</span><span class="b">Less</span></button></div>`
+      (go || ds
+        ? `<div class="fx${go ? ' go' : ''}"><p>${esc(ds)}</p><button ${go ? `data-a="field" data-v="${esc(x)}">More` : 'data-a="fx"><span class="a">More</span><span class="b">Less</span>'}</button></div>`
         : '') +
       '</div>'
     );
@@ -4479,15 +4575,15 @@ addEventListener('DOMContentLoaded', () => {
   });
   /* the panel changed width */
 
-  const fieldCell = (x, short) => fieldDetail(x, short) + typeTag(x);
-  const fieldRow = x => `<li class="fr" data-n="${esc(x)}" data-t="f">${fieldCell(x)}</li>`;
+  const fieldCell = (x, short, go) => fieldDetail(x, short, go) + typeTag(x);
+  const fieldRow = (x, go) => `<li class="fr" data-n="${esc(x)}" data-t="f">${fieldCell(x, 0, go)}</li>`;
+  const objectRow = (n, meta = '') => {
+    const on = onGraph(n);
+    return `<li class="lr" data-n="${esc(n)}">${colorDot(n)}${objectCell(n)}<i class="ct">${meta}</i><button class="lnk${on ? ' warn' : ''}" data-a="${on ? 'rm' : 'add'}" data-v="${esc(n)}">${on ? 'Remove' : 'Add'}</button></li>`;
+  };
   function nodeView(v) {
     const id = v.id,
-      item = (n, out) => {
-        const on = onGraph(n),
-          c = out ? fieldCount(id, n) : fieldCount(n, id);
-        return `<li class="lr" data-n="${esc(n)}">${colorDot(n)}${objectCell(n)}<i class="ct">${fieldsText(c)}</i><button class="lnk${on ? ' warn' : ''}" data-a="${on ? 'rm' : 'add'}" data-v="${esc(n)}">${on ? 'Remove' : 'Add'}</button></li>`;
-      },
+      item = (n, out) => objectRow(n, fieldsText(out ? fieldCount(id, n) : fieldCount(n, id))),
       o = [...(model.outgoing.get(id) || [])].sort(byLabel),
       i = [...(model.incoming.get(id) || [])].sort(byLabel),
       m = [...(model.selfFields.get(id) || [])].sort(
@@ -4497,7 +4593,7 @@ addEventListener('DOMContentLoaded', () => {
       panelHead(labelOf(id), {id, sub: plural(model.degree.get(id), 'linked object')}) +
       `<div class="pb"><div class="acts2"><button class="pri" data-a="src" data-v="${esc(id)}">Use as source</button><button data-a="tgt" data-v="${esc(id)}">Use as target</button><button class="quiet warn" data-a="rm" data-v="${esc(id)}">Remove</button></div>
   <div class="tb"><span class="iw"><input id="nf" placeholder="${m.length ? 'Filter objects and fields' : 'Filter linked objects'}" aria-label="${m.length ? 'Filter objects and fields' : 'Filter linked objects'}" autocomplete="off">${exactButton('nf')}</span>${TOGGLE_ALL}</div><div id="nfe" class="note" hidden>${m.length ? 'No linked objects or fields match your filter.' : 'No linked objects match your filter.'}</div>
-  ${o.length ? section(`Links from ${labelHtml(id)}`, o.length, `<ul>${o.map(n => item(n, 1)).join('')}</ul>`) : ''}${i.length ? section(`Links to ${labelHtml(id)}`, i.length, `<ul>${i.map(n => item(n, 0)).join('')}</ul>`) : ''}${m.length ? section(`Fields pointing back to ${labelHtml(id)}`, m.length, `<ul>${m.map(fieldRow).join('')}</ul>`) : ''}</div>`
+  ${o.length ? section(`Links from ${labelHtml(id)}`, o.length, `<ul>${o.map(n => item(n, 1)).join('')}</ul>`) : ''}${i.length ? section(`Links to ${labelHtml(id)}`, i.length, `<ul>${i.map(n => item(n, 0)).join('')}</ul>`) : ''}${m.length ? section(`Fields pointing back to ${labelHtml(id)}`, m.length, `<ul>${m.map(x => fieldRow(x)).join('')}</ul>`) : ''}</div>`
     );
   }
   function linkView(v) {
@@ -4508,7 +4604,7 @@ addEventListener('DOMContentLoaded', () => {
           ? section(
               `${labelHtml(a)} → ${labelHtml(b)}`,
               f.length,
-              `<ul>${f.map(fieldRow).join('')}</ul>`
+              `<ul>${f.map(x => fieldRow(x, true)).join('')}</ul>`
             )
           : '';
     return (
@@ -4516,6 +4612,25 @@ addEventListener('DOMContentLoaded', () => {
       `<div class="pb">${routeRow([v.s, v.r], 1)}
   <div class="tb"><span class="iw"><input id="nf" placeholder="Filter fields" aria-label="Filter fields" autocomplete="off">${exactButton('nf')}</span>${TOGGLE_ALL}</div><div id="nfe" class="note" hidden>No fields match your filter.</div>
   ${L(v.s, v.r, fw)}${L(v.r, v.s, bw)}</div>`
+    );
+  }
+  function fieldView(v) {
+    const d = model.fields.get(v.f),
+      l = model.fieldLinks.get(v.f),
+      list = (t, set) => section(t, set.size, `<ul>${[...set].sort(byLabel).map(n => objectRow(n)).join('')}</ul>`),
+      info = [
+        ['Type', d.type],
+        ['Source', d.source],
+        ['Origin', d.origin],
+        ['Auth usage', d.a.join(', ')],
+        ['Do not use', d.dnu == null ? '' : d.dnu ? 'Yes' : 'No'],
+        ['Description', d.d],
+      ];
+    return (
+      panelHead(d.name, {id: v.f, field: 1, back: v.from}) +
+      `<div class="pb"><dl class="fdl">${info.map(([k, x]) => `<dt>${k}</dt><dd>${esc(x || 'Not given')}</dd>`).join('')}</dl>
+  <div class="tb"><span class="iw"><input id="nf" placeholder="Filter objects" aria-label="Filter objects" autocomplete="off">${exactButton('nf')}</span>${TOGGLE_ALL}</div><div id="nfe" class="note" hidden>No business objects match your filter.</div>
+  ${list('Business objects', l.bo)}${list('Related business objects', l.rbo)}</div>`
     );
   }
   /* numbered lists shared by Find paths and Field paths */
@@ -4794,7 +4909,29 @@ addEventListener('DOMContentLoaded', () => {
       store.setJSON('pf-wide', ui.panelWide);
       render();
     },
-    back: () => openPanel({t: ui.view.t === 'calc' ? 'fields' : 'paths'}),
+    back() {
+      const {t, from: f} = ui.view;
+      if (t !== 'field') return openPanel({t: t === 'calc' ? 'fields' : 'paths'});
+      if (!linked(f.s, f.r)) return closePanel();
+      openPanel({t: 'link', s: f.s, r: f.r});
+      /* put the list back as it was left */
+      const q = select('#nf');
+      q.value = f.q;
+      if (f.q) filterRows(f.q);
+      panel.querySelectorAll('details').forEach((d, i) => (d.open = f.open[i]));
+      panel.querySelector('.pb').scrollTop = f.sc;
+      syncToggleAll();
+    },
+    field(id) {
+      const {s, r} = ui.view;
+      openField(id, {
+        s,
+        r,
+        q: select('#nf').value,
+        sc: panel.querySelector('.pb').scrollTop,
+        open: [...panel.querySelectorAll('details')].map(d => d.open),
+      });
+    },
     ex: setExact,
     add(id) {
       addNodes([id]);
@@ -4868,7 +5005,7 @@ addEventListener('DOMContentLoaded', () => {
   /* ---------- wiring ---------- */
 
   svg.on('click', () => {
-    if (ui.view && ui.view.t !== 'node' && ui.view.t !== 'link') return;
+    if (ui.view && panelGroup(ui.view.t) !== 'i') return;
     dismiss();
   });
   pathsButton.onclick = () => {
@@ -5320,13 +5457,15 @@ addEventListener('DOMContentLoaded', () => {
     if (v?.t === 'fields' && !finder.combos) v = {t: 'paths'};
     if (
       v &&
-      (v.t === 'node'
+      (v.t === 'field'
+        ? model.fieldLinks.has(v.f)
+        : v.t === 'node'
         ? onGraph(v.id)
         : v.t === 'link'
-          ? onGraph(v.s) && onGraph(v.r) && fieldCount(v.s, v.r) + fieldCount(v.r, v.s) > 0
+          ? linked(v.s, v.r)
           : ['paths', 'fields', 'calc'].includes(v.t))
     )
-      openPanel({t: v.t, id: v.id, s: v.s, r: v.r});
+      openPanel(v);
     clearTimeout(layoutTimer);
     ui.layoutPending = 0;
     const cm =
