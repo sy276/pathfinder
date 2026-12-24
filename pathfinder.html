@@ -1629,14 +1629,17 @@ const Model = (() => {
   const fieldCount = (a, b) => model.edges.get(pairKey(a, b))?.size || 0;
   const objectEntry = id =>
     model.objectEntries[model.indexOf.get(id)] || searchEntry(labelOf(id), id, 0, id);
+  const boCountOf = f => model.fieldLinks.get(f)?.bo.size || 0;
   const fieldEntry = id => {
     let e = model.fieldEntries.get(id);
-    if (!e) model.fieldEntries.set(id, (e = searchEntry(fieldNameOf(id), id, 0, id)));
+    if (!e) model.fieldEntries.set(id, (e = searchEntry(fieldNameOf(id), id, boCountOf(id), id)));
     return e;
   };
-  /* sorted and tokenized on first use, not at every load */
+  /* on most objects first, built on first use; entries are made in list order, which searches faster */
   const fieldList = () =>
-    (model.fieldList ??= [...model.fieldLinks.keys()].sort(byFieldName).map(fieldEntry));
+    (model.fieldList ??= [...model.fieldLinks.keys()]
+      .sort((a, b) => boCountOf(b) - boCountOf(a) || byFieldName(a, b))
+      .map(fieldEntry));
   return {
     LISTS,
     MULTI_INSTANCE,
